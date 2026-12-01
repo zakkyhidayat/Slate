@@ -189,7 +189,6 @@ async fn run_daemon(cli: Cli) -> Result<()> {
 
     // Settings precedence: CLI flag > config file > built-in default
     let file_cfg = config::FileConfig::load();
-    rotation::set_mode(&file_cfg.display_rotation);
 
     // `load()` clamps unusable values, but leaving the bad number on disk means
     // the GUI keeps showing it and writes it straight back. Heal the file once,
@@ -316,6 +315,8 @@ async fn run_daemon(cli: Cli) -> Result<()> {
         width_mm: edid::DEFAULT_WIDTH_MM,
         height_mm: edid::DEFAULT_HEIGHT_MM,
         stream_scale,
+        rotation: rotation::normalize_mode(&file_cfg.display_rotation).to_string(),
+        tablet_degrees: 0,
     });
 
     let mut capture_mgr = capture::CaptureManager::new(cap_config);
@@ -828,6 +829,8 @@ fn spawn_extra_session(t: &ExtraSessionTemplate, instance: u32) -> Option<ExtraS
         width_mm: cfg.width_mm,
         height_mm: cfg.height_mm,
         stream_scale: cfg.stream_scale,
+        rotation: rotation::normalize_mode(&config::FileConfig::load().display_rotation).to_string(),
+        tablet_degrees: 0,
     });
     let settings_tx_keep = settings_tx.clone();
     let mut cap = capture::CaptureManager::new(cfg.clone());

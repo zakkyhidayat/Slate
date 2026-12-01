@@ -23,6 +23,11 @@ class Prefs(context: Context) {
         const val MAX_BITRATE_KBPS = 60_000
         const val MIN_BITRATE_KBPS = 5_000
 
+        /** Kept in sync with `config::DEFAULT_QUALITY`, `MIN_QUALITY` and `MAX_QUALITY` on the host. */
+        const val DEFAULT_QUALITY = 18
+        const val MIN_QUALITY = 12
+        const val MAX_QUALITY = 32
+
         /** Values of [orientation]. */
         const val ORIENTATION_AUTO = 0
         const val ORIENTATION_CAMERA_UP = 1
@@ -70,6 +75,40 @@ class Prefs(context: Context) {
     var touchpadMode: Boolean
         get() = sp.getBoolean("touchpad_mode", false)
         set(v) = sp.edit().putBoolean("touchpad_mode", v).apply()
+
+    /** The screen is shown on the tablet. Off: the tablet is pen-only, or a touchpad. */
+    /** Constant-quality target the host uses (lower is sharper). */
+    var hostQuality: Int
+        get() = sp.getInt("host_quality", DEFAULT_QUALITY).coerceIn(MIN_QUALITY, MAX_QUALITY)
+        set(v) = sp.edit().putInt("host_quality", v.coerceIn(MIN_QUALITY, MAX_QUALITY)).apply()
+
+    /** 1 sends the full picture, 2 half of it. */
+    var hostStreamScale: Int
+        get() = sp.getInt("host_stream_scale", 1).coerceIn(1, 2)
+        set(v) = sp.edit().putInt("host_stream_scale", v.coerceIn(1, 2)).apply()
+
+    /** "auto", "landscape" or "inverted". */
+    var hostRotation: String
+        get() = sp.getString("host_rotation", "landscape") ?: "landscape"
+        set(v) = sp.edit().putString("host_rotation", v).apply()
+
+    /** The virtual display's size; 0 means the tablet's native size. */
+    var hostDisplayWidth: Int
+        get() = sp.getInt("host_display_width", 0)
+        set(v) = sp.edit().putInt("host_display_width", v).apply()
+
+    var hostDisplayHeight: Int
+        get() = sp.getInt("host_display_height", 0)
+        set(v) = sp.edit().putInt("host_display_height", v).apply()
+
+    var screenOn: Boolean
+        get() = sp.getBoolean("screen_on", true)
+        set(v) = sp.edit().putBoolean("screen_on", v).apply()
+
+    /** The pen is on. It draws on the picture, or moves the PC's screen when the screen is off. */
+    var penOn: Boolean
+        get() = sp.getBoolean("pen_on", true)
+        set(v) = sp.edit().putBoolean("pen_on", v).apply()
 
     /**
      * Which way round the tablet is held: [ORIENTATION_AUTO] follows the

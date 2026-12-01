@@ -37,11 +37,10 @@ patched 6.8.2 (Arch's `6.8.2-2` has the fix), so update your packages; if
 there is no patched build for you yet, go back to 6.8.1. The version number
 alone cannot tell the two apart, so `uscreen doctor` warns on any 6.8.2.
 
-**The tablet's resolution goes back to the tablet's own after I change it.**
-By default UScreen follows the tablet: every time it connects it reports its
-screen size and the virtual display is switched to match
-(`auto_resolution = true`). To keep your own `width` and `height`, set
-`auto_resolution = false` in `~/.config/uscreen/config.toml`.
+**The resolution I chose on the tablet goes back to the tablet's own.**
+Choose it in the tablet's settings panel, under Resolution. The tablet sends
+its choice on every connect, so it stays. Native means the tablet's own screen
+size, and it follows the tablet if the tablet's screen changes.
 
 **Light pen taps are missed — can I fix that?**
 On some tablets (reported with a Xiaomi Pad 7 and Focus Pen Pro) a very light

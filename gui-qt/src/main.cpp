@@ -535,31 +535,6 @@ QString wrappedTip(const QString& text) {
     return QString("<table width=\"260\"><tr><td>%1</td></tr></table>").arg(text.toHtmlEscaped().replace(QLatin1Char('\n'), QLatin1String("<br>")));
 }
 
-// Typical sizes for tablets and screens, as "WxH".
-QStringList kSizePresets() {
-    return {"2960x1848", "2880x1800", "2560x1600", "2800x1752", "2732x2048",
-            "2560x1440", "2048x1536", "1920x1200", "1920x1080"};
-}
-
-static int gcdOf(int a, int b) { return b == 0 ? a : gcdOf(b, a % b); }
-
-// "2960 × 1848 (16:10)": the common aspect ratio by name, otherwise the
-// ratio in its simplest form.
-QString sizeLabel(int w, int h) {
-    const double r = h > 0 ? double(w) / h : 0;
-    QString ratio;
-    if (qAbs(r - 16.0 / 10.0) < 0.02) {
-        ratio = "16:10";
-    } else if (qAbs(r - 16.0 / 9.0) < 0.02) {
-        ratio = "16:9";
-    } else if (qAbs(r - 4.0 / 3.0) < 0.02) {
-        ratio = "4:3";
-    } else {
-        const int g = gcdOf(w, h);
-        ratio = QString("%1:%2").arg(w / g).arg(h / g);
-    }
-    return QString("%1 × %2 (%3)").arg(w).arg(h).arg(ratio);
-}
 
 class SettingsWindow : public QWidget {
     Q_OBJECT
@@ -608,12 +583,7 @@ private:
     QSpinBox* tablets_ = nullptr;
     // Step 4: screen.
     PositionPicker* position_ = nullptr;
-    QCheckBox* autoRes_ = nullptr;
-    QToolButton* resCurrent_ = nullptr;
-    QWidget* resManual_ = nullptr;
-    QComboBox* size_ = nullptr;
-    QComboBox* fps_ = nullptr;
-    QComboBox* rotation_ = nullptr;
+    QLabel* displayNote_ = nullptr;
     // Step 5: video.
     QComboBox* encoder_ = nullptr;
     QPushButton* testButton_ = nullptr;
@@ -621,8 +591,6 @@ private:
     QLabel* testResult_ = nullptr;
     QPushButton* useRecommended_ = nullptr;
     QLabel* penNote_ = nullptr;
-    QSlider* quality_ = nullptr;
-    QComboBox* streamScale_ = nullptr;
     QCheckBox* tenBit_ = nullptr;
     // Step 6: start and behaviour.
     QLabel* daemonLabel_ = nullptr;
@@ -931,59 +899,16 @@ private:
         screen->addRow(positionTitle);
         screen->addRow(positionRow);
 
-        autoRes_ = new QCheckBox("Match the tablet's size");
-        resCurrent_ = infoButton("");
-        // Typical sizes for tablets and screens, with their aspect ratios. The
-        // list is a dropdown, so no width and height need typing in.
-        resManual_ = new QWidget;
-        auto* sizeRow = new QHBoxLayout(resManual_);
-        sizeRow->setContentsMargins(0, 0, 0, 0);
-        size_ = new QComboBox;
-        size_->setFixedWidth(kFieldWidth);
-        size_->setFixedWidth(kFieldWidth);
-        for (const QString& preset : kSizePresets()) {
-            const QStringList parts = preset.split('x');
-            size_->addItem(sizeLabel(parts[0].toInt(), parts[1].toInt()), preset);
-        }
-        connect(size_, &QComboBox::currentIndexChanged, this, [this](int) {
-            const QStringList parts = size_->currentData().toString().split('x');
-            if (parts.size() != 2) return;
-            cfg_["width"] = parts[0].toInt();
-            cfg_["height"] = parts[1].toInt();
-            updateDirty();
-        });
-        sizeRow->addWidget(size_);
-        sizeRow->addStretch(1);
-        connect(autoRes_, &QCheckBox::toggled, this, [this](bool on) {
-            cfg_["auto_resolution"] = on;
-            resManual_->setVisible(!on);
-            resCurrent_->setVisible(on);
-            updateDirty();
-        });
-        screen->addRow(fieldLabel("Resolution:"), row(autoRes_, resCurrent_));
-        screen->addRow(fieldLabel("Size:"), resManual_);
-
-        fps_ = new QComboBox;
-
-        fps_->setFixedWidth(kFieldWidth);
-        fps_->setFixedWidth(kFieldWidth);
-        connect(fps_, &QComboBox::currentIndexChanged, this, [this](int) {
-            cfg_["fps"] = fps_->currentData().toInt();
-            updateDirty();
-        });
-        screen->addRow(fieldLabel("Refresh rate:"), fps_);
-
-        // How the virtual display is turned on the PC (KDE only).
-        rotation_ = new QComboBox;
-        rotation_->setFixedWidth(kFieldWidth);
-        rotation_->addItem("Landscape", QString("landscape"));
-        rotation_->addItem("Upside down (180°)", QString("inverted"));
-        rotation_->addItem("Auto (follow the tablet, upside down only)", QString("auto"));
-        connect(rotation_, &QComboBox::currentIndexChanged, this, [this](int) {
-            cfg_["display_rotation"] = rotation_->currentData().toString();
-            updateDirty();
-        });
-        screen->addRow(fieldLabel("Rotation:"), rotation_);
+        // The tablet sets the resolution, refresh rate and rotation. The PC side shows what it last
+        // set, and KDE's own display settings handle the rest (position, scale, and so on).
+        displayNote_ = new QLabel;
+        displayNote_->setWordWrap(true);
+        displayNote_->setMinimumWidth(kFieldWidth);
+        auto* displayButton = new QPushButton("Open display settings…");
+        displayButton->setToolTip("Opens KDE's display settings, where the virtual screen can be scaled and placed.");
+        connect(displayButton, &QPushButton::clicked, this, &SettingsWindow::openDisplaySettings);
+        screen->addRow(fieldLabel("Display:"), displayNote_);
+        screen->addRow(fieldLabel(""), row(displayButton));
         sections_ << screenBox;
         streamOnly_ << screenBox;
 
@@ -1016,32 +941,6 @@ private:
         video->addRow(fieldLabel("Encoder:"), row(encoder_, encoderHint_));
         video->addRow(fieldLabel(""), row(testButton_, testResult_));
         video->addRow(fieldLabel(""), row(useRecommended_));
-
-        quality_ = new QSlider(Qt::Horizontal);
-        // The field's width, with tick marks; the ⓘ explains the direction.
-        quality_->setFixedWidth(kFieldWidth);
-        quality_->setTickPosition(QSlider::TicksBelow);
-        quality_->setTickInterval(2);
-        quality_->setRange(0, kMaxQuality - kMinQuality);
-        connect(quality_, &QSlider::valueChanged, this, [this](int v) {
-            cfg_["quality"] = kMaxQuality - v;
-            updateDirty();
-        });
-        video->addRow(fieldLabel("Quality:"), row(quality_,
-                                      infoButton("Quality sets how sharp text looks, not the bitrate. Drag right for sharper, left for smaller and faster.")));
-
-        streamScale_ = new QComboBox;
-
-        streamScale_->setFixedWidth(kFieldWidth);
-        streamScale_->addItem("Full — sharpest", 1);
-        streamScale_->addItem("Half — lowest latency", 2);
-        connect(streamScale_, &QComboBox::currentIndexChanged, this, [this](int) {
-            cfg_["stream_scale"] = streamScale_->currentData().toInt();
-            updateDirty();
-        });
-        video->addRow(fieldLabel("Stream detail:"), row(streamScale_, infoButton(
-                          "The desktop keeps its full resolution either way. Half sends a quarter of the "
-                          "pixels, which the tablet decodes sooner — good for games, softer for text.")));
 
         tenBit_ = new QCheckBox("10-bit (HEVC Main10)");
         connect(tenBit_, &QCheckBox::toggled, this, [this](bool on) { cfg_["ten_bit"] = on; updateDirty(); });
@@ -1418,7 +1317,7 @@ private:
                 c->setCurrentIndex(c->count() - 1);
             }
         };
-        const QSignalBlocker e(encoder_), q(quality_), f(fps_), a(autoRes_), s(streamScale_),
+        const QSignalBlocker e(encoder_),
             t(tenBit_), n(tablets_), al(autoLaunch_), po(pointer_), tr(trayStyle_),
             bi(bitrate_), bv(bitrateValue_), tk(token_), rs(radioSecond_), rp(radioPen_);
 
@@ -1429,38 +1328,9 @@ private:
         tablets_->setValue(cfg_["max_tablets"].toInt());
         position_->setPlacement(cfg_["position"].toString());
 
-        autoRes_->setChecked(cfg_["auto_resolution"].toBool());
-        {
-            const QString key = QString("%1x%2").arg(cfg_["width"].toInt()).arg(cfg_["height"].toInt());
-            const QSignalBlocker sb(size_);
-            int i = size_->findData(key);
-            if (i < 0) {
-                size_->addItem(sizeLabel(cfg_["width"].toInt(), cfg_["height"].toInt()), key);
-                i = size_->count() - 1;
-            }
-            size_->setCurrentIndex(i);
-        }
-        resManual_->setVisible(!autoRes_->isChecked());
-        resCurrent_->setVisible(autoRes_->isChecked());
-        updateSizeNote();
-
-        set(fps_, cfg_["fps"]);
-        if (fps_->findData(cfg_["fps"]) < 0) {
-            fps_->clear();
-            for (int v : {30, 60, 90}) fps_->addItem(QString("%1 Hz").arg(v), v);
-            fps_->addItem(QString("%1 Hz").arg(cfg_["fps"].toInt()), cfg_["fps"]);
-            set(fps_, cfg_["fps"]);
-        }
+        displayNote_->setText(displayNoteText());
 
         set(encoder_, cfg_["encoder"]);
-        set(rotation_, cfg_["display_rotation"]);
-        quality_->setValue(kMaxQuality - cfg_["quality"].toInt());
-        set(streamScale_, cfg_["stream_scale"]);
-        if (streamScale_->findData(cfg_["stream_scale"]) < 0) {
-            streamScale_->addItem(cfg_["stream_scale"].toInt() == 3 ? "Third — very soft" : "Quarter — very soft",
-                                  cfg_["stream_scale"]);
-            set(streamScale_, cfg_["stream_scale"]);
-        }
         tenBit_->setChecked(cfg_["ten_bit"].toBool());
 
         autoLaunch_->setChecked(cfg_["auto_launch_app"].toBool());
@@ -1472,15 +1342,15 @@ private:
         token_->setChecked(cfg_["require_token"].toBool());
     }
 
-    // The note on the size: the tablet's own screen when it is connected.
-    void updateSizeNote() {
-        if (status_.tabletWidth > 0) {
-            resCurrent_->setToolTip(wrappedTip(QString("Matches the tablet: %1 × %2")
-                                                   .arg(status_.tabletWidth).arg(status_.tabletHeight)));
-        } else {
-            resCurrent_->setToolTip(wrappedTip(QString("No tablet connected. Last seen: %1 × %2")
-                                                   .arg(cfg_["width"].toInt()).arg(cfg_["height"].toInt())));
-        }
+    // The display as the tablet last set it, from the saved config. Read-only here.
+    QString displayNoteText() {
+        const QString rotation = cfg_["display_rotation"].toString();
+        const QString turn = rotation == "portrait" ? "portrait"
+                           : rotation == "auto"     ? "follows the tablet"
+                           : rotation == "inverted" ? "upside down"
+                                                    : "landscape";
+        return QString("%1 × %2 at %3 Hz, %4. Change it on the tablet.")
+            .arg(cfg_["width"].toInt()).arg(cfg_["height"].toInt()).arg(cfg_["fps"].toInt()).arg(turn);
     }
 
     void updateDirty() {
@@ -1504,7 +1374,6 @@ private:
 
     void refreshStatus() {
         status_ = pollStatus();
-        updateSizeNote();
 
         const bool evdiOk = status_.evdiCount > 0;
         setCheck(checkFfmpeg_, status_.ffmpegOk, "ffmpeg",
@@ -1541,6 +1410,13 @@ private:
             setMessage(err.isEmpty() ? "Daemon starting…" : err);
         }
         QTimer::singleShot(700, this, &SettingsWindow::refreshStatus);
+    }
+
+    // KDE's display settings. The older tool name is the fallback.
+    void openDisplaySettings() {
+        if (!QProcess::startDetached("kcmshell6", {"kcm_kscreen"})) {
+            QProcess::startDetached("systemsettings", {"kcm_kscreen"});
+        }
     }
 
     void runSystemSetup() {
@@ -1607,6 +1483,11 @@ private:
             QMessageBox::warning(this, "Encoder unavailable", detail);
             updateDirty();
             return;
+        }
+        // The tablet sets these and the daemon saves them, so the file's copy is the one to keep.
+        const QVariantMap onDisk = loadConfig();
+        for (const char* key : {"width", "height", "fps", "display_rotation", "quality", "stream_scale", "auto_resolution"}) {
+            cfg_[key] = onDisk.value(key, cfg_.value(key));
         }
         QString err;
         if (!saveConfig(cfg_, &err)) {

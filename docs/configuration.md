@@ -8,15 +8,19 @@ also be changed from `uscreen-gui`, the ⚙ sheet in the tablet app, the tray
 icon or CLI flags (flags win over the file). Restart the daemon, or press
 **Apply**, for a change to take effect.
 
+Resolution, refresh rate, rotation, sharpness and stream detail are set in the
+tablet's settings panel. The daemon saves what the tablet sends, and the settings
+window only shows them, with a button for KDE's display settings.
+
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
 | `encoder` | `h264_nvenc` | `h264_nvenc`, `hevc_nvenc`, `h264_vaapi`, `libx264` | Video encoder. `uscreen doctor` shows which ones work on this machine; `uscreen check-encoder -- NAME` tests one without starting the daemon. |
 | `fps` | `60` | 10–90 | Target frame rate. |
 | `bitrate` | `20000` | 1000–60000 (kbps) | Ceiling for bursts. With constant quality it is `quality`, not this, that sets sharpness. |
-| `quality` | `18` | 12–32 | Constant-quality target: lower is sharper and uses more bits. |
+| `quality` | `18` | 12–32 | Sharpness, set on the tablet. Constant-quality target: lower is sharper and uses more bits. |
 | `width`, `height` | `2960`, `1848` | 640–8192, 480–8192 | Size of the virtual display. Only used when `auto_resolution = false`. |
 | `auto_resolution` | `true` | | Make the virtual display follow the resolution the tablet reports on every connect. Set `false` to keep your own `width` and `height`. |
-| `stream_scale` | `1` | 1–4 | Integer downscale of the stream only; the desktop keeps its mode. `2` sends a quarter of the pixels: lower decode time, softer text. |
+| `stream_scale` | `1` | 1–4 | Stream detail, set on the tablet (Full or Half). Integer downscale of the stream only; the desktop keeps its mode. `2` sends a quarter of the pixels: lower decode time, softer text. |
 | `ten_bit` | `false` | | HEVC Main10. More precision against banding, not more colour; not HDR. |
 | `position` | `"right"` | `right`, `left`, `above`, `below` | Where the virtual screen sits relative to your real ones. |
 | `pen_only` | `false` | | Graphics-tablet mode: nothing is streamed, the pen and touch drive your own screen. Also switchable from the tablet. |

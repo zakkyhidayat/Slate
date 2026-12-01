@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 110 110" width="110" height="110">
-  <!-- App logo v11 (v10 without the pen separator): equal bezel on all sides, 3-step green pen, lighter grey-tinted screen. -->
+  <!-- App logo, semi bold: bezel 8.5 on all sides, rounder corners, a 3-unit stroke on the green pen. -->
   <defs><linearGradient id="g1" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(82.534,72.323,-84.846,74.349,12.832,21.54)"><stop offset="0" stop-color="#5be89a"/><stop offset=".5" stop-color="#3ddc84"/><stop offset="1" stop-color="#0b8f4e"/></linearGradient><linearGradient id="g2" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(47.884,47.369,-325.393,321.891,39.932,.892)"><stop offset="0" stop-color="#4fd689"/><stop offset=".5" stop-color="#22b46d"/><stop offset="1" stop-color="#0d8a4d"/></linearGradient><linearGradient id="g3" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(60,60,-60,60,20,20)"><stop offset="0" stop-color="#DFFFEF"/><stop offset="1" stop-color="#B8F5D2"/></linearGradient></defs>
   <g transform="rotate(-6.6 54.08 57.69)">
-    <rect x="15.80" y="25.12" width="76.57" height="65.13" rx="5" fill="url(#g1)"/>
-    <rect x="21.80" y="31.12" width="64.57" height="53.13" rx="3" fill="url(#g3)" opacity=".8"/>
+    <rect x="15.80" y="25.12" width="76.57" height="65.13" rx="6.5" fill="url(#g1)"/>
+    <rect x="24.30" y="33.62" width="59.57" height="48.13" rx="3.5" fill="url(#g3)" opacity=".8"/>
   </g>
-  <path fill="url(#g2)" d="m48.82 33.12l30.88-29.92q3-3 6 0 3 3 0 6l-36.6 36.6q-0.4 0.4-1 0.6l-5.4 1.2q-0.9 0.2-1.5-0.4-0.6-0.6-0.4-1.5l1.2-5.4c0.13-0.27 2.59-2.95 6.82-7.18z"/>
+  <path fill="url(#g2)" stroke="url(#g2)" stroke-width="3" stroke-linejoin="round" d="m48.82 33.12l30.88-29.92q3-3 6 0 3 3 0 6l-36.6 36.6q-0.4 0.4-1 0.6l-5.4 1.2q-0.9 0.2-1.5-0.4-0.6-0.6-0.4-1.5l1.2-5.4c0.13-0.27 2.59-2.95 6.82-7.18z"/>
 </svg>

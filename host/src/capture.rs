@@ -125,6 +125,19 @@ pub struct EncoderSettings {
     pub height_mm: u32,
     /// Integer downscale for the stream; see `config::FileConfig::stream_scale`.
     pub stream_scale: u32,
+    /// This tablet's rotation choice: "landscape", "portrait" or "auto".
+    pub rotation: String,
+    /// This tablet's last reported turn, clockwise degrees.
+    pub tablet_degrees: u32,
+}
+
+impl EncoderSettings {
+    /// The size the virtual display is built at: the logical size, turned when this
+    /// tablet wants it upright.
+    pub fn display_size(&self) -> (u32, u32) {
+        let portrait = crate::rotation::wants_portrait_in(&self.rotation, self.tablet_degrees);
+        crate::rotation::oriented_size(self.width, self.height, portrait)
+    }
 }
 
 /// Why the helper cannot get an EVDI device, in the words of someone who can
@@ -542,7 +555,7 @@ impl CaptureManager {
                 ),
                 Err(e) => warn!("kscreen-doctor error: {}", e),
             }
-            crate::rotation::apply_configured().await;
+            crate::rotation::reset_output_turn().await;
             return;
         }
 
@@ -1048,11 +1061,12 @@ impl CaptureManager {
             // Apply the latest runtime settings before (re)starting anything
             {
                 let s = settings_rx.borrow_and_update().clone();
+                let (dw, dh) = s.display_size();
                 // The physical size is baked into the EDID alongside the mode,
                 // so a change there needs a fresh helper too.
                 let needs_helper_restart = (s.fps != self.config.fps
-                    || s.width != self.config.width
-                    || s.height != self.config.height
+                    || dw != self.config.width
+                    || dh != self.config.height
                     || s.width_mm != self.config.width_mm
                     || s.height_mm != self.config.height_mm
                     || s.stream_scale != self.config.stream_scale)
@@ -1068,7 +1082,7 @@ impl CaptureManager {
                         "Display mode change: {}x{}@{} ({}x{}mm) → {}x{}@{} ({}x{}mm)",
                         self.config.width, self.config.height, self.config.fps,
                         self.config.width_mm, self.config.height_mm,
-                        s.width, s.height, s.fps, s.width_mm, s.height_mm
+                        dw, dh, s.fps, s.width_mm, s.height_mm
                     );
                     if let Some(mut h) = self.helper_child.take() {
                         let _ = h.start_kill();
@@ -1079,8 +1093,8 @@ impl CaptureManager {
                 self.config.encoder = s.encoder;
                 self.config.fps = s.fps;
                 self.config.bitrate = s.bitrate;
-                self.config.width = s.width;
-                self.config.height = s.height;
+                self.config.width = dw;
+                self.config.height = dh;
                 self.config.quality = s.quality;
                 self.config.width_mm = s.width_mm;
                 self.config.height_mm = s.height_mm;

@@ -31,6 +31,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.util.lerp
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -97,11 +99,22 @@ private const val PINNING_FEATURE = false
 private const val ROTATE_FEATURE = false
 
 /// The touchpad mode is switched off for now: no segment, and never active.
-private const val TOUCHPAD_FEATURE = false
+private const val TOUCHPAD_FEATURE = true
 
 class MainActivity : FragmentActivity() {
     /// Mirrors the host's mode so the UI can say what is going on.
     private var penOnlyMode by mutableStateOf(false)
+    private var hostSettings by mutableStateOf<HostSettings?>(null)
+
+    /// The activity follows the rotation choice. Phones honour this; large tablets ignore it and
+    /// show the picture in the way the tablet is held, which is still right for the host's stream.
+    private fun applyDisplayRotation(mode: String) {
+        requestedOrientation = when (mode) {
+            "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "auto" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
     private var showThanks by mutableStateOf(false)
     /// True while the computer's screen is locked, and until this tablet's own
     /// fingerprint or screen PIN has been checked after that.
@@ -279,6 +292,7 @@ class MainActivity : FragmentActivity() {
             // Applied once the host says which mode it is in (onModeKnown).
             it.setTouchpadMode(false)
             it.setTouchpadSpeed(prefs.touchpadSpeed)
+            it.onHostSettings = { s -> runOnUiThread { hostSettings = s } }
         }
         applyToken(intent, restart = false)
 
@@ -345,8 +359,6 @@ class MainActivity : FragmentActivity() {
         touchCapture?.onModeKnown = { penOnly ->
             runOnUiThread {
                 penOnlyMode = penOnly
-                // Touchpad mode belongs to the pen: while streaming, touch is plain touch.
-                touchCapture?.setTouchpadMode(TOUCHPAD_FEATURE && penOnly && prefs.touchpadMode)
                 if (penOnly) videoReceiver?.stop() else videoReceiver?.start()
             }
         }
@@ -383,6 +395,8 @@ class MainActivity : FragmentActivity() {
                     videoReceiver = videoReceiver,
                     touchCapture = touchCapture,
                     prefs = prefs,
+                    hostSettings = hostSettings,
+                    onDisplayRotation = { applyDisplayRotation(it) },
                     onSurfaceReady = { surfaceView ->
                         videoReceiver?.setSurface(surfaceView)
                         touchCapture?.setSurfaceView(surfaceView)
@@ -626,8 +640,8 @@ private val AppTypography = Typography(
     bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
     bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium),
+    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold),
 )
 
 // Mainly neutral, light or dark by the system setting. Green is the accent only:
@@ -711,6 +725,8 @@ fun UScreenMain(
     touchCapture: TouchCapture? = null,
     onOrientationChange: (Int) -> Unit = {},
     prefs: Prefs? = null,
+    hostSettings: HostSettings? = null,
+    onDisplayRotation: (String) -> Unit = {},
 ) {
     var isConnected by remember { mutableStateOf(false) }
     var fps by remember { mutableStateOf(0f) }
@@ -727,36 +743,84 @@ fun UScreenMain(
         mutableStateOf((prefs?.bitrateKbps ?: Prefs.DEFAULT_BITRATE_KBPS) / 1000f)
     }
     var fpsChoice by remember { mutableStateOf(prefs?.fps ?: Prefs.DEFAULT_FPS) }
+    // The picture the host renders: sharpness, stream detail, rotation and the virtual display's size.
+    var quality by remember { mutableIntStateOf(prefs?.hostQuality ?: Prefs.DEFAULT_QUALITY) }
+    var streamScale by remember { mutableIntStateOf(prefs?.hostStreamScale ?: 1) }
+    var rotation by remember { mutableStateOf(prefs?.hostRotation ?: "landscape") }
+    LaunchedEffect(rotation) { onDisplayRotation(rotation) }
+    // 0 x 0 is the tablet's native size.
+    var displayChoice by remember {
+        mutableStateOf((prefs?.hostDisplayWidth ?: 0) to (prefs?.hostDisplayHeight ?: 0))
+    }
     // What the stream is running with, so a change is sent only when it differs.
     var appliedKbps by remember { mutableIntStateOf(prefs?.bitrateKbps ?: Prefs.DEFAULT_BITRATE_KBPS) }
     var appliedFps by remember { mutableIntStateOf(prefs?.fps ?: Prefs.DEFAULT_FPS) }
+    var appliedPicture by remember { mutableStateOf(PictureSettings(quality, streamScale, rotation)) }
     // Settings apply by themselves. A change is sent once the controls have been
-    // still for a moment, so dragging the bitrate causes one restart, not many.
+    // still for a moment, so dragging the bitrate or sharpness causes one restart, not many.
     val applyNow = {
         val kbps = (bitrateMbps * 1000).roundToInt()
+        val picture = PictureSettings(quality, streamScale, rotation)
         prefs?.bitrateKbps = kbps
         prefs?.fps = fpsChoice
+        prefs?.hostQuality = picture.quality
+        prefs?.hostStreamScale = picture.streamScale
+        prefs?.hostRotation = picture.rotation
         appliedKbps = kbps
         appliedFps = fpsChoice
-        touchCapture?.sendConfig(kbps, fpsChoice)
+        appliedPicture = picture
+        touchCapture?.sendConfig(kbps, fpsChoice, picture.quality, picture.streamScale, picture.rotation)
     }
-    LaunchedEffect(bitrateMbps, fpsChoice) {
-        if ((bitrateMbps * 1000).roundToInt() == appliedKbps && fpsChoice == appliedFps) return@LaunchedEffect
+    LaunchedEffect(bitrateMbps, fpsChoice, quality, streamScale, rotation) {
+        val picture = PictureSettings(quality, streamScale, rotation)
+        if ((bitrateMbps * 1000).roundToInt() == appliedKbps && fpsChoice == appliedFps && picture == appliedPicture) {
+            return@LaunchedEffect
+        }
         kotlinx.coroutines.delay(600)
         applyNow()
     }
+    // The host reports what it is running with on connect. The picture follows it, so the panel never
+    // shows a value the stream is not using. Bitrate and frame rate stay the tablet's to choose.
+    LaunchedEffect(hostSettings) {
+        val hs = hostSettings ?: return@LaunchedEffect
+        val picture = PictureSettings(hs.quality, hs.streamScale, hs.rotation)
+        quality = picture.quality
+        streamScale = picture.streamScale
+        rotation = picture.rotation
+        appliedPicture = picture
+        val native = touchCapture?.nativeSize() ?: (0 to 0)
+        val choice = if (hs.width == native.first && hs.height == native.second) 0 to 0 else hs.width to hs.height
+        displayChoice = choice
+        prefs?.hostQuality = picture.quality
+        prefs?.hostStreamScale = picture.streamScale
+        prefs?.hostRotation = picture.rotation
+        prefs?.hostDisplayWidth = choice.first
+        prefs?.hostDisplayHeight = choice.second
+    }
     var showStats by remember { mutableStateOf(prefs?.showStats ?: false) }
+    // The three switches. The host's pen-only state is the truth for Screen: pen-only means the screen is off.
+    var screenOn by remember { mutableStateOf(prefs?.screenOn ?: true) }
+    var penOn by remember { mutableStateOf(prefs?.penOn ?: true) }
     var touchOn by remember { mutableStateOf(prefs?.touchEnabled ?: true) }
+    LaunchedEffect(penOnly) {
+        screenOn = !penOnly
+        if (!screenOn) touchOn = false
+        prefs?.screenOn = screenOn
+    }
+    LaunchedEffect(screenOn, penOn, touchOn) { applyInputs(touchCapture, screenOn, penOn, touchOn) }
+    var touchpadSpeedPct by remember { mutableStateOf(prefs?.touchpadSpeed ?: 100) }
 
     val context = LocalContext.current
 
     // Report the tablet's rotation whenever it changes, so auto display rotation on the host can follow it.
     val orientationKey = LocalConfiguration.current.orientation
     LaunchedEffect(orientationKey) {
-        @Suppress("DEPRECATION")
-        val rotation = (context.getSystemService(android.content.Context.WINDOW_SERVICE)
-            as android.view.WindowManager).defaultDisplay.rotation
-        touchCapture?.sendOrientation(rotation * 90)
+        // The turn of the picture, not of the panel: the host only needs to know upright or on its side.
+        // The panel's own rotation is measured from its natural position, which is portrait on some tablets.
+        // A turn is sent once it has settled, so a quick flick does not restart the stream twice.
+        kotlinx.coroutines.delay(500)
+        val onItsSide = orientationKey == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        touchCapture?.sendOrientation(if (onItsSide) 90 else 0)
     }
 
     LaunchedEffect(videoReceiver) {
@@ -927,40 +991,117 @@ fun UScreenMain(
                 shrinkOut(MaterialTheme.motionScheme.fastSpatialSpec(), shrinkTowards = Alignment.TopEnd),
         ) {
             SettingsPanel(
-                penOnly = penOnly,
-                // The host answers with the mode it actually switched to, and that answer moves the UI.
-                onPenOnlyChange = { wantPenOnly -> touchCapture?.sendMode(wantPenOnly) },
+                screenOn = screenOn,
+                onScreenChange = { on ->
+                    screenOn = on
+                    if (!on) touchOn = false
+                    prefs?.screenOn = on
+                    // Screen off is pen-only on the host; the host answers with the mode it is in.
+                    touchCapture?.sendMode(!on)
+                },
+                penOn = penOn,
+                onPenChange = { on ->
+                    penOn = on
+                    prefs?.penOn = on
+                },
+                touchOn = touchOn,
+                onTouchChange = { on ->
+                    touchOn = on
+                    prefs?.touchEnabled = on
+                },
                 showStats = showStats,
                 onShowStatsChange = {
                     showStats = it
                     prefs?.showStats = it
                 },
-                touchEnabled = touchOn,
-                onTouchEnabledChange = {
-                    touchOn = it
-                    prefs?.touchEnabled = it
-                    touchCapture?.setTouchEnabled(it)
+                touchpadSpeed = touchpadSpeedPct,
+                onTouchpadSpeedChange = {
+                    touchpadSpeedPct = it
+                    prefs?.touchpadSpeed = it
+                    touchCapture?.setTouchpadSpeed(it)
                 },
                 onAboutClick = { showAbout = true },
                 bitrateMbps = bitrateMbps,
                 onBitrateChange = { bitrateMbps = it },
                 fpsChoice = fpsChoice,
                 onFpsChange = { fpsChoice = it },
+                displayOptions = displayOptionsFor(touchCapture?.nativeSize() ?: (0 to 0)),
+                displayChoice = displayChoice,
+                onDisplayChange = { choice ->
+                    displayChoice = choice
+                    prefs?.hostDisplayWidth = choice.first
+                    prefs?.hostDisplayHeight = choice.second
+                    touchCapture?.sendDisplay(choice.first, choice.second)
+                },
+                rotation = rotation,
+                onRotationChange = { rotation = it },
+                streamScale = streamScale,
+                onStreamScaleChange = { streamScale = it },
+                quality = quality,
+                onQualityChange = { quality = it },
             )
         }
 
         if (showAbout) AlertDialog(
             onDismissRequest = { showAbout = false },
-            title = { Text("UScreen") },
+            // M3 dialog: extra-large corners on the surface-container-high layer. The app icon sits on a
+            // cookie (one library shape for the app's identity), the name is the hero, and the facts
+            // are one tonal card, not loose lines.
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            icon = {
+                // The app icon on its own: no background shape. The launcher art has padding, so it is drawn larger.
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = "UScreen",
+                    modifier = Modifier.size(96.dp),
+                )
+            },
+            title = {
+                Text(
+                    "UScreen",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            },
             text = {
-                Column {
-                    Text("Use an Android tablet as a second display for your PC, with pen support.")
-                    Spacer(Modifier.height(12.dp))
-                    Text("Version $appVersion", style = MaterialTheme.typography.labelMedium)
-                    Text("Built by zakky", style = MaterialTheme.typography.labelMedium)
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(
+                        "Turn an Android tablet into a second display for your PC, with pen support.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            AboutFact("Version", appVersion.orEmpty())
+                            AboutFact("Built by", "zakky")
+                        }
+                    }
                 }
             },
-            confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // The repository link: a tonal pill with the GitHub mark. Placeholder for now:
+                    // it does nothing until the real address is set.
+                    FilledTonalButton(onClick = {}) {
+                        Icon(
+                            painterResource(R.drawable.ic_github),
+                            contentDescription = "GitHub",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    FilledTonalButton(onClick = { showAbout = false }) {
+                        Text("Close", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            },
         )
 
         // One-time note after the first successful picture. Dismissable, never
@@ -1044,8 +1185,49 @@ private fun supportedFpsChoices(context: android.content.Context): List<Int> {
     return if (list.isEmpty()) listOf(30, 60, 90) else list
 }
 
-/// One card of a settings group. The group's outer corners are large and the corners
-/// between cards are small, which reads as one block split into rows.
+/// What the tablet is doing, named from the three switches.
+private enum class DisplayMode(val label: String, val description: String) {
+    PenDisplay("Pen display", "The PC's screen is on the tablet, and the pen draws on it."),
+    PenDisplayTouch("Pen display with touchscreen", "The pen draws on the picture, and fingers act on it too."),
+    Monitor("Monitor mode", "The tablet is a second screen. The pen is off."),
+    MonitorTouch("Monitor with touchscreen", "The tablet is a second screen that fingers can touch."),
+    Graphics("Graphics tablet", "The tablet is dark, and the pen moves the PC's own screen."),
+    Touchpad("Touchpad", "No picture and no pen: the tablet is a touchpad for the PC."),
+}
+
+private fun displayModeFor(screen: Boolean, pen: Boolean, touch: Boolean): DisplayMode = when {
+    screen && pen && touch -> DisplayMode.PenDisplayTouch
+    screen && pen -> DisplayMode.PenDisplay
+    screen && touch -> DisplayMode.MonitorTouch
+    screen -> DisplayMode.Monitor
+    pen -> DisplayMode.Graphics
+    else -> DisplayMode.Touchpad
+}
+
+/// Passes the three switches to the tablet's touch code. With no screen and no pen, the
+/// fingers are a touchpad. Touchscreen only counts while the screen is on.
+private fun applyInputs(tc: TouchCapture?, screen: Boolean, pen: Boolean, touch: Boolean) {
+    tc ?: return
+    val touchpad = !screen && !pen
+    tc.setPenEnabled(pen)
+    tc.setTouchEnabled((screen && touch) || touchpad)
+    tc.setTouchpadMode(TOUCHPAD_FEATURE && touchpad)
+}
+
+/// The shape of one card in a group: large outer corners, small corners between the cards.
+@Composable
+private fun groupShape(index: Int, count: Int): androidx.compose.ui.graphics.Shape {
+    val large = MaterialTheme.shapes.extraLarge
+    val small = MaterialTheme.shapes.extraSmall
+    return when {
+        count == 1 -> large
+        index == 0 -> large.copy(bottomStart = small.bottomStart, bottomEnd = small.bottomEnd)
+        index == count - 1 -> large.copy(topStart = small.topStart, topEnd = small.topEnd)
+        else -> small
+    }
+}
+
+/// One card of a settings group.
 @Composable
 private fun SettingsCard(
     shape: androidx.compose.ui.graphics.Shape,
@@ -1070,13 +1252,28 @@ private fun SettingsRow(headline: String, supporting: String? = null, trailing: 
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            SettingsHeadline(headline)
-            if (supporting != null) {
-                Text(supporting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            SettingsTitle(headline, supporting)
         }
         trailing()
     }
+}
+
+/// A title with its info under it, always 4 dp apart. The card spaces this block from its control.
+@Composable
+private fun SettingsTitle(title: String, info: String? = null) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SettingsHeadline(title)
+        if (info != null) SettingsSupporting(info)
+    }
+}
+
+@Composable
+private fun SettingsSupporting(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -1088,7 +1285,7 @@ private fun SettingsHeadline(text: String) {
     )
 }
 
-/// A card that is one switch: touching anywhere toggles it.
+/// A card that is one switch: touching anywhere toggles it. Dimmed and inert when disabled.
 @Composable
 private fun SettingsSwitchCard(
     shape: androidx.compose.ui.graphics.Shape,
@@ -1096,12 +1293,19 @@ private fun SettingsSwitchCard(
     supporting: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
 ) {
-    SettingsCard(shape, Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)) {
+    SettingsCard(
+        shape,
+        Modifier
+            .alpha(if (enabled) 1f else 0.38f)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+    ) {
         SettingsRow(headline, supporting) {
             Switch(
                 checked = checked,
                 onCheckedChange = null,
+                enabled = enabled,
                 thumbContent = {
                     if (checked) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize))
                 },
@@ -1110,8 +1314,8 @@ private fun SettingsSwitchCard(
     }
 }
 
-/// M3 Expressive connected button group, single choice: the selected button turns into a
-/// pill in the accent, and each button changes shape while pressed.
+/// M3 Expressive connected button group, single choice: the selected button is a pill in the
+/// accent, and each button changes shape while pressed.
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun <T> ConnectedChoice(
@@ -1120,6 +1324,7 @@ private fun <T> ConnectedChoice(
     label: (T) -> String,
     onSelect: (T) -> Unit,
     restingColor: Color,
+    textStyle: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1137,7 +1342,7 @@ private fun <T> ConnectedChoice(
                 },
                 colors = ToggleButtonDefaults.colors(containerColor = restingColor),
                 contentPadding = PaddingValues(horizontal = 4.dp),
-            ) { Text(label(option), maxLines = 1, softWrap = false) }
+            ) { Text(label(option), style = textStyle, maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -1145,54 +1350,145 @@ private fun <T> ConnectedChoice(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SettingsPanel(
-    penOnly: Boolean,
-    onPenOnlyChange: (Boolean) -> Unit,
+    screenOn: Boolean,
+    onScreenChange: (Boolean) -> Unit,
+    penOn: Boolean,
+    onPenChange: (Boolean) -> Unit,
+    touchOn: Boolean,
+    onTouchChange: (Boolean) -> Unit,
     showStats: Boolean,
     onShowStatsChange: (Boolean) -> Unit,
-    touchEnabled: Boolean,
-    onTouchEnabledChange: (Boolean) -> Unit,
+    touchpadSpeed: Int,
+    onTouchpadSpeedChange: (Int) -> Unit,
     onAboutClick: () -> Unit,
     bitrateMbps: Float,
     onBitrateChange: (Float) -> Unit,
     fpsChoice: Int,
     onFpsChange: (Int) -> Unit,
+    displayOptions: List<Pair<Int, Int>>,
+    displayChoice: Pair<Int, Int>,
+    onDisplayChange: (Pair<Int, Int>) -> Unit,
+    rotation: String,
+    onRotationChange: (String) -> Unit,
+    streamScale: Int,
+    onStreamScaleChange: (Int) -> Unit,
+    quality: Int,
+    onQualityChange: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val fpsChoices = remember { supportedFpsChoices(context) }
     val minMbps = Prefs.MIN_BITRATE_KBPS / 1000f
     val maxMbps = Prefs.MAX_BITRATE_KBPS / 1000f
-    val large = MaterialTheme.shapes.large
-    val small = MaterialTheme.shapes.extraSmall
-    val firstShape = large.copy(bottomStart = small.bottomStart, bottomEnd = small.bottomEnd)
-    val lastShape = large.copy(topStart = small.topStart, topEnd = small.topEnd)
+    val mode = displayModeFor(screenOn, penOn, touchOn)
+    val showSpeed = mode == DisplayMode.Touchpad
 
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         // It floats over the video, so a shadow keeps it apart from a busy picture.
         shadowElevation = 6.dp,
-        modifier = Modifier.width(328.dp),
+        modifier = Modifier.width(378.dp),
     ) {
+        val scroll = androidx.compose.foundation.rememberScrollState()
+        var viewportPx by remember { mutableIntStateOf(0) }
+        Box(Modifier.onSizeChanged { viewportPx = it.height }) {
         Column(
-            // Scrolls on a screen too short for the whole panel.
             modifier = Modifier
-                .verticalScroll(androidx.compose.foundation.rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ConnectedChoice(
-                options = listOf(false, true),
-                selected = penOnly,
-                label = { if (it) "Graphics tablet" else "Screen" },
-                onSelect = onPenOnlyChange,
-                restingColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
+            // The mode, named from the three switches below.
+            SettingsCard(MaterialTheme.shapes.extraLarge) {
+                Text(
+                    mode.label,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    mode.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
-            // The stream: bitrate and frame rate.
+            // The three switches: Screen, Pen, Touchscreen. Touchscreen needs the screen.
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                SettingsCard(firstShape) {
-                    // One press is 5 Mbps, within the allowed range.
-                    SettingsRow("Bitrate") {
+                SettingsSwitchCard(
+                    shape = groupShape(0, 3),
+                    headline = "Screen",
+                    supporting = "The tablet shows the PC's screen.",
+                    checked = screenOn,
+                    onCheckedChange = onScreenChange,
+                )
+                SettingsSwitchCard(
+                    shape = groupShape(1, 3),
+                    headline = "Pen",
+                    supporting = "The pen draws on the picture, or moves the PC's screen when Screen is off.",
+                    checked = penOn,
+                    onCheckedChange = onPenChange,
+                )
+                SettingsSwitchCard(
+                    shape = groupShape(2, 3),
+                    headline = "Touchscreen",
+                    supporting = "Fingers act on the screen. Needs Screen on.",
+                    checked = touchOn,
+                    onCheckedChange = onTouchChange,
+                    enabled = screenOn,
+                )
+            }
+
+            // What the PC sends: resolution, rotation, sharpness and stream detail. The host applies them as they change.
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsCard(groupShape(0, 4)) {
+                    SettingsTitle("Resolution", "Native matches the tablet. Smaller sizes need less bandwidth.")
+                    ConnectedChoice(
+                        options = displayOptions,
+                        selected = displayChoice,
+                        label = { if (it.first == 0) "Native" else "${it.first} × ${it.second}" },
+                        onSelect = onDisplayChange,
+                        restingColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    )
+                }
+                SettingsCard(groupShape(1, 4)) {
+                    SettingsTitle("Rotation", "Auto follows the tablet. Portrait: hold the tablet upright.")
+                    ConnectedChoice(
+                        options = rotationOptions,
+                        selected = rotation,
+                        label = { rotationLabel(it) },
+                        onSelect = onRotationChange,
+                        restingColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    )
+                }
+                SettingsCard(groupShape(2, 4)) {
+                    SettingsTitle("Sharpness", "How crisp text and edges look. Softer is lighter on a weak cable.")
+                    Slider(
+                        value = (Prefs.MAX_QUALITY - quality).toFloat(),
+                        onValueChange = { onQualityChange(Prefs.MAX_QUALITY - it.roundToInt()) },
+                        valueRange = 0f..(Prefs.MAX_QUALITY - Prefs.MIN_QUALITY).toFloat(),
+                        steps = Prefs.MAX_QUALITY - Prefs.MIN_QUALITY - 1,
+                        colors = SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
+                }
+                SettingsCard(groupShape(3, 4)) {
+                    SettingsTitle("Stream detail", "Full sends every pixel. Half sends a quarter and the tablet scales it up: less lag, softer text.")
+                    ConnectedChoice(
+                        options = streamScaleOptions,
+                        selected = streamScale,
+                        label = { if (it == 1) "Full" else "Half" },
+                        onSelect = onStreamScaleChange,
+                        restingColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    )
+                }
+            }
+
+            // The picture: bitrate and frame rate, in every mode.
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsCard(groupShape(0, 2)) {
+                    SettingsRow(headline = "Bitrate", supporting = "Max data sent each second.") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             FilledTonalIconButton(
                                 onClick = {
@@ -1220,8 +1516,8 @@ private fun SettingsPanel(
                         }
                     }
                 }
-                SettingsCard(lastShape) {
-                    SettingsHeadline("Frame rate")
+                SettingsCard(groupShape(1, 2)) {
+                    SettingsTitle("Frame rate", "Pictures per second. 60 suits most work; higher is smoother but heavier.")
                     ConnectedChoice(
                         options = fpsChoices,
                         selected = fpsChoice,
@@ -1232,17 +1528,34 @@ private fun SettingsPanel(
                 }
             }
 
-            // The tablet: input and what is drawn over the picture.
+            // Touchpad speed, only in Touchpad mode, then the stats.
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val count = if (showSpeed) 2 else 1
+                var index = 0
+                if (showSpeed) {
+                    SettingsCard(groupShape(index++, count)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            SettingsHeadline("Touchpad speed")
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "$touchpadSpeed%",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Slider(
+                            value = touchpadSpeed.toFloat(),
+                            onValueChange = { onTouchpadSpeedChange((it / 5f).roundToInt() * 5) },
+                            valueRange = 25f..300f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    }
+                }
                 SettingsSwitchCard(
-                    shape = firstShape,
-                    headline = "Touchscreen",
-                    supporting = "Fingers control the PC. Off: a resting palm can't click.",
-                    checked = touchEnabled,
-                    onCheckedChange = onTouchEnabledChange,
-                )
-                SettingsSwitchCard(
-                    shape = lastShape,
+                    shape = groupShape(index, count),
                     headline = "Show stats overlay",
                     supporting = "Frame rate and bitrate in the corner while streaming.",
                     checked = showStats,
@@ -1257,5 +1570,67 @@ private fun SettingsPanel(
                 }
             }
         }
+        // The scrollbar: a thin thumb on the right edge, only while the panel has more than fits.
+        if (scroll.maxValue > 0 && viewportPx > 0) {
+            val density = LocalDensity.current
+            val contentPx = viewportPx + scroll.maxValue
+            val minThumbPx = with(density) { 32.dp.toPx() }.toInt()
+            val thumbPx = maxOf(viewportPx * viewportPx / contentPx, minThumbPx)
+            val offsetPx = (viewportPx - thumbPx) * scroll.value / scroll.maxValue
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(end = 4.dp)
+                    .offset { IntOffset(0, offsetPx) }
+                    .width(4.dp)
+                    .height(with(density) { thumbPx.toDp() })
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
+            )
+        }
+        }
+    }
+}
+
+/// The picture the host renders, kept together so one change sends all of it.
+private data class PictureSettings(val quality: Int, val streamScale: Int, val rotation: String)
+
+/// The resolutions offered for the virtual display: the tablet's own size (0 x 0), then two smaller
+/// sizes with the same aspect ratio, so a 16:10 tablet, a 16:9 one and a phone each get their own steps.
+internal fun displayOptionsFor(native: Pair<Int, Int>): List<Pair<Int, Int>> {
+    val long = maxOf(native.first, native.second)
+    val short = minOf(native.first, native.second)
+    if (long <= 0 || short <= 0) return listOf(0 to 0, 1920 to 1200, 1280 to 800)
+    // Even sizes, which the encoder needs.
+    fun step(numerator: Int, denominator: Int): Pair<Int, Int> =
+        (long * numerator / denominator and 1.inv()) to (short * numerator / denominator and 1.inv())
+    return listOf(0 to 0, step(3, 4), step(1, 2))
+}
+
+private val rotationOptions = listOf("auto", "landscape", "portrait")
+private val streamScaleOptions = listOf(1, 2)
+
+private fun rotationLabel(value: String): String = when (value) {
+    "auto" -> "Auto"
+    "portrait" -> "Portrait"
+    else -> "Landscape"
+}
+
+/// One key and value on a line: the key muted, the value in the body colour. A value with an
+/// action is a link: it takes the accent colour and a tap.
+@Composable
+private fun AboutFact(key: String, value: String, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(key, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            value,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier,
+        )
     }
 }

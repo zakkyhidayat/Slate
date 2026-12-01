@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- UScreen adaptive foreground: the desktop logo (uscreen_logo_v11) as a vector,
-     scaled so its farthest point sits on the 66dp safe-zone circle of the 108dp canvas. -->
+     scaled so its farthest point sits on the 66dp safe-zone circle of the 108dp canvas. Semi bold weight. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
@@ -8,8 +8,8 @@
     android:viewportWidth="110"
     android:viewportHeight="110">
     <group
-        android:scaleX="0.5554"
-        android:scaleY="0.5554"
+        android:scaleX="0.542"
+        android:scaleY="0.542"
         android:pivotX="55"
         android:pivotY="55">
         <group
@@ -17,7 +17,7 @@
             android:pivotX="54.08"
             android:pivotY="57.69">
             <!-- body (bezel) -->
-            <path android:pathData="M20.8,25.12 H87.36999999999999 A5,5 0 0 1 92.36999999999999,30.12 V85.25 A5,5 0 0 1 87.36999999999999,90.25 H20.8 A5,5 0 0 1 15.8,85.25 V30.12 A5,5 0 0 1 20.8,25.12 Z">
+            <path android:pathData="M22.3,25.12 H85.87 A6.5,6.5 0 0 1 92.37,31.62 V83.75 A6.5,6.5 0 0 1 85.87,90.25 H22.3 A6.5,6.5 0 0 1 15.8,83.75 V31.62 A6.5,6.5 0 0 1 22.3,25.12 Z">
                 <aapt:attr name="android:fillColor">
                     <gradient
                         android:type="linear"
@@ -31,13 +31,27 @@
                 </aapt:attr>
             </path>
             <!-- screen -->
-            <path android:pathData="M24.8,31.12 H83.36999999999999 A3,3 0 0 1 86.36999999999999,34.120000000000005 V81.25 A3,3 0 0 1 83.36999999999999,84.25 H24.8 A3,3 0 0 1 21.8,81.25 V34.120000000000005 A3,3 0 0 1 24.8,31.12 Z"
+            <path android:pathData="M27.8,33.62 H79.87 A3.5,3.5 0 0 1 83.37,37.12 V80.75 A3.5,3.5 0 0 1 79.87,84.25 H27.8 A3.5,3.5 0 0 1 24.3,80.75 V37.12 A3.5,3.5 0 0 1 27.8,33.62 Z"
                 android:fillColor="#DFFFEF"
                 android:fillAlpha="0.8" />
         </group>
         <!-- stylus -->
-        <path android:pathData="M48.82 33.12l30.88-29.92q3-3 6 0 3 3 0 6l-36.6 36.6q-0.4 0.4-1 0.6l-5.4 1.2q-0.9 0.2-1.5-0.4-0.6-0.6-0.4-1.5l1.2-5.4c0.13-0.27 2.59-2.95 6.82-7.18z">
+        <path
+            android:pathData="M48.82 33.12l30.88-29.92q3-3 6 0 3 3 0 6l-36.6 36.6q-0.4 0.4-1 0.6l-5.4 1.2q-0.9 0.2-1.5-0.4-0.6-0.6-0.4-1.5l1.2-5.4c0.13-0.27 2.59-2.95 6.82-7.18z"
+            android:strokeWidth="3"
+            android:strokeLineJoin="round">
             <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="48"
+                    android:startY="60"
+                    android:endX="86"
+                    android:endY="20"
+                    android:startColor="#4FD689"
+                    android:centerColor="#22B46D"
+                    android:endColor="#0D8A4D" />
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
                 <gradient
                     android:type="linear"
                     android:startX="48"

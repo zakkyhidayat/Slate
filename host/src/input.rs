@@ -198,7 +198,16 @@ pub enum InputEvent {
         bitrate: Option<u32>,
         fps: Option<u32>,
         encoder: Option<String>,
+        /// Constant-quality target, the same scale as the config file (lower is sharper).
+        quality: Option<u32>,
+        /// Integer downscale of the stream: 1 full, 2 half.
+        stream_scale: Option<u32>,
+        /// "landscape", "inverted" or "auto", the same words as `display_rotation`.
+        rotation: Option<String>,
     },
+    /// The tablet asks for the virtual display at this size (one of its own modes).
+    #[serde(rename = "display")]
+    Display { width: u32, height: u32 },
     /// The tablet's current orientation, clockwise degrees (0, 90, 180, 270).
     /// Only applied in "auto" display rotation.
     #[serde(rename = "orientation")]
@@ -245,6 +254,21 @@ pub enum InputEvent {
 struct LockEvent {
     status: &'static str,
     pc_locked: bool,
+}
+
+/// The host's settings as the tablet shows them. Sent on connect.
+fn settings_message(s: &crate::capture::EncoderSettings) -> String {
+    serde_json::json!({
+        "status": "settings",
+        "width": s.width,
+        "height": s.height,
+        "fps": s.fps,
+        "bitrate_kbps": s.bitrate,
+        "quality": s.quality,
+        "stream_scale": s.stream_scale,
+        "rotation": s.rotation,
+    })
+    .to_string()
 }
 
 fn lock_message(pc_locked: bool) -> String {
@@ -1554,6 +1578,11 @@ async fn handle_connection(
     let mut lock_rx = crate::screenlock::subscribe();
     let initial_lock = *lock_rx.borrow_and_update();
     ws_sender.send(Message::Text(lock_message(initial_lock))).await?;
+    // The settings the host is running with, so the tablet's controls show the truth.
+    if let Some(tx) = &settings_tx {
+        let now = tx.borrow().clone();
+        ws_sender.send(Message::Text(settings_message(&now))).await?;
+    }
 
     loop {
         let msg = tokio::select! {
@@ -1853,10 +1882,30 @@ fn handle_event(
         InputEvent::Rendered { seq, decode_us } => {
             latency.on_rendered(seq, decode_us);
         }
+        InputEvent::Display { width, height } => {
+            let Some(tx) = settings_tx else { return };
+            // Settings are kept landscape-ordered; portrait is applied on top of them.
+            let (width, height) = (width.max(height), width.min(height));
+            if !(640..=8192).contains(&width) || !(480..=8192).contains(&height) {
+                warn!("Ignoring implausible display request {}x{}", width, height);
+                return;
+            }
+            let mut new = tx.borrow().clone();
+            if new.width == width && new.height == height {
+                return;
+            }
+            info!("Tablet asked for the virtual display at {}x{}", width, height);
+            new.width = width;
+            new.height = height;
+            let _ = tx.send(new);
+        }
         InputEvent::Config {
             bitrate,
             fps,
             encoder,
+            quality,
+            stream_scale,
+            rotation,
         } => {
             let Some(tx) = settings_tx else {
                 warn!("Received config from tablet but live settings are disabled");
@@ -1882,10 +1931,26 @@ fn handle_event(
             if let Some(e) = encoder {
                 new.encoder = e;
             }
+            if let Some(q) = quality {
+                new.quality = q.clamp(crate::config::MIN_QUALITY, crate::config::MAX_QUALITY);
+            }
+            if let Some(s) = stream_scale {
+                new.stream_scale = s.clamp(1, 2);
+            }
+            if let Some(r) = rotation.as_deref() {
+                let choice = crate::rotation::normalize_mode(r);
+                if new.rotation != choice {
+                    new.rotation = choice.to_string();
+                    // Remember it like the other settings, so a tablet that connects later starts with it.
+                    let mut cfg = crate::config::FileConfig::load();
+                    cfg.display_rotation = choice.to_string();
+                    let _ = cfg.save();
+                }
+            }
             if *tx.borrow() != new {
                 info!(
-                    "Tablet pushed settings: encoder={} {}kbps @{}fps",
-                    new.encoder, new.bitrate, new.fps
+                    "Tablet pushed settings: encoder={} {}kbps @{}fps, quality {}, scale 1/{}, rotation {}",
+                    new.encoder, new.bitrate, new.fps, new.quality, new.stream_scale, new.rotation
                 );
                 let _ = tx.send(new);
             }
@@ -1933,7 +1998,22 @@ fn handle_event(
             }
         }
 
-        InputEvent::Orientation { degrees } => crate::rotation::on_tablet_orientation(degrees),
+        InputEvent::Orientation { degrees } => {
+            // Only this tablet's session hears its own turn. In auto mode a change of
+            // side changes the display's size, which restarts this session's capture.
+            if let Some(tx) = settings_tx {
+                let before = tx.borrow().display_size();
+                let mut new = tx.borrow().clone();
+                new.tablet_degrees = degrees % 360;
+                let after = new.display_size();
+                if *tx.borrow() != new {
+                    if before != after {
+                        info!("Tablet turned: virtual display {}x{}", after.0, after.1);
+                    }
+                    let _ = tx.send(new);
+                }
+            }
+        }
         InputEvent::Mode { pen_only } => {
             // Only publish a real change. A watch send always wakes every
             // follower, so re-sending the current mode would tear the virtual

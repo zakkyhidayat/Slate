@@ -8,6 +8,17 @@ Full notes for each version are on the
 UScreen now drives tablets over the USB cable only, and makes no outbound
 requests of its own.
 
+- Resolution, rotation, sharpness and stream detail are set in the tablet's
+  settings panel now, with the refresh rate and bitrate. The tablet sends them on
+  every connect and on each change, and the daemon applies them. The settings
+  window shows what the tablet last set, read-only, and has a button that opens
+  KDE's display settings. Its Quality slider, Stream detail menu and the
+  Resolution, Refresh rate and Rotation menus are gone.
+- The tablet's Rotation (Auto, Landscape, Portrait) is saved on the host and
+  applied to the virtual display straight away. Portrait makes the virtual
+  display upright (its size is turned), so the desktop is not stretched.
+  Upside down is no longer offered on the tablet.
+
 - Removed the daily update check from the daemon, the tray, `uscreen doctor`,
   the settings window and the Android app. The `check_updates` setting is gone.
   The version line in `uscreen doctor` shows the running version only.

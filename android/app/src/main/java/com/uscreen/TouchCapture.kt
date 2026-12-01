@@ -32,6 +32,38 @@ class TouchCapture {
     @Volatile var isPenOnly = false
         private set
     var onModeKnown: ((penOnly: Boolean) -> Unit)? = null
+
+    /** The host's settings, sent when the tablet connects. */
+    var onHostSettings: ((HostSettings) -> Unit)? = null
+
+    /** The size the tablet wants the virtual display at, 0 for the tablet's native size. Sent after every connect. */
+    @Volatile private var desiredDisplay: Pair<Int, Int>? = null
+
+    /// The tablet's last turn. Sent again on every connect: a turn made before the connection
+    /// would otherwise never reach the host, which then builds the display for the wrong side.
+    @Volatile private var lastOrientation: Int? = null
+
+    fun nativeSize(): Pair<Int, Int> = nativeWidth to nativeHeight
+
+    /** Asks the host for the virtual display at this size. The choice is remembered for the next connect. */
+    @Synchronized
+    fun sendDisplay(width: Int, height: Int) {
+        desiredDisplay = width to height
+        if (isConnected) displayMessage()?.let { webSocket?.send(it.toString()) }
+    }
+
+    /** The display request with the native size filled in. Null until the tablet knows its own size. */
+    private fun displayMessage(): JSONObject? {
+        val (w, h) = desiredDisplay ?: return null
+        val width = if (w > 0) w else nativeWidth
+        val height = if (h > 0) h else nativeHeight
+        if (width <= 0 || height <= 0) return null
+        return JSONObject().apply {
+            put("type", "display")
+            put("width", width)
+            put("height", height)
+        }
+    }
     var onCodecKnown: ((codec: String) -> Unit)? = null
     /** The computer's fps and bitrate, on connect and whenever they change there. */
     var onSettingsKnown: ((fps: Int, bitrateKbps: Int) -> Unit)? = null
@@ -96,6 +128,8 @@ class TouchCapture {
                         }
                     }
                     webSocket.send(res.toString())
+            displayMessage()?.let { webSocket.send(it.toString()) }
+            lastOrientation?.let { webSocket.send(orientationMessage(it)) }
                     Log.i(TAG, "Reported native resolution: ${nativeWidth}x${nativeHeight} " +
                             "(${nativeWidthMm}x${nativeHeightMm} mm)")
                 }
@@ -112,6 +146,17 @@ class TouchCapture {
             // ignored, this channel is otherwise ours to talk on.
             try {
                 val o = JSONObject(text)
+                if (o.optString("status") == "settings") {
+                    onHostSettings?.invoke(HostSettings(
+                        width = o.getInt("width"),
+                        height = o.getInt("height"),
+                        fps = o.getInt("fps"),
+                        bitrateKbps = o.getInt("bitrate_kbps"),
+                        quality = o.getInt("quality"),
+                        streamScale = o.getInt("stream_scale"),
+                        rotation = o.getString("rotation"),
+                    ))
+                }
                 if (o.has("codec")) {
                     onCodecKnown?.invoke(o.getString("codec"))
                 }
@@ -460,6 +505,7 @@ class TouchCapture {
 
     private fun sendPenEvent(event: MotionEvent, index: Int, action: Int,
                               vw: Float, vh: Float) {
+        if (!penEnabled) return
         val x = event.getX(index) / vw
         val y = event.getY(index) / vh
         val pressure = event.getPressure(index).toDouble()
@@ -484,6 +530,7 @@ class TouchCapture {
      * (#23, #25).
      */
     private fun syncPenButton(event: MotionEvent) {
+        if (!penEnabled) return
         // Some Samsung builds report the S Pen button as a secondary mouse
         // button instead of the stylus one.
         val down = (event.buttonState and
@@ -496,6 +543,7 @@ class TouchCapture {
 
     private fun emitPen(x: Double, y: Double, pressure: Double,
                         tiltX: Double, tiltY: Double, eraser: Boolean, action: Int) {
+        if (!penEnabled) return
         val msg = JSONObject().apply {
             put("type", "pen")
             put("x", x)
@@ -562,12 +610,23 @@ class TouchCapture {
      * the new parameters and persists them in its config file. Offline or
      * rejected changes wait for a connection; accepted sends are not replayed.
      */
+    // Java callers (the unit tests) use the two-argument form, so keep the overloads.
+    @JvmOverloads
     @Synchronized
-    fun sendConfig(bitrateKbps: Int, fps: Int) {
+    fun sendConfig(
+        bitrateKbps: Int,
+        fps: Int,
+        quality: Int? = null,
+        streamScale: Int? = null,
+        rotation: String? = null,
+    ) {
         val msg = JSONObject().apply {
             put("type", "config")
             put("bitrate", bitrateKbps)
             put("fps", fps)
+            quality?.let { put("quality", it) }
+            streamScale?.let { put("stream_scale", it) }
+            rotation?.let { put("rotation", it) }
         }
         pendingConfig = msg
         if (isConnected) {
@@ -614,14 +673,15 @@ class TouchCapture {
      * its virtual display to match in "auto" display rotation.
      */
     fun sendOrientation(degrees: Int) {
-        val msg = JSONObject().apply {
+        lastOrientation = degrees
+        if (isConnected) webSocket?.send(orientationMessage(degrees))
+    }
+
+    private fun orientationMessage(degrees: Int): String =
+        JSONObject().apply {
             put("type", "orientation")
             put("degrees", degrees)
-        }
-        if (isConnected) {
-            webSocket?.send(msg.toString())
-        }
-    }
+        }.toString()
 
     fun sendMode(penOnly: Boolean) {
         val msg = JSONObject().apply {
@@ -726,6 +786,17 @@ class TouchCapture {
     @Volatile var touchEnabled = true
         private set
 
+    /** The pen is only sent while this is on: Pen display and Graphics tablet. */
+    @Volatile var penEnabled = true
+        private set
+
+    fun setPenEnabled(on: Boolean) {
+        if (penEnabled == on) return
+        penEnabled = on
+        // Lift a pen that is still down, so nothing stays pressed on the host.
+        if (!on) sendPenProximityExit()
+    }
+
     fun setTouchEnabled(on: Boolean) {
         touchEnabled = on
         if (!on) liftTouches()
@@ -745,3 +816,14 @@ class TouchCapture {
         isConnected = false
     }
 }
+
+/** What the host reports it is running with. */
+data class HostSettings(
+    val width: Int,
+    val height: Int,
+    val fps: Int,
+    val bitrateKbps: Int,
+    val quality: Int,
+    val streamScale: Int,
+    val rotation: String,
+)
