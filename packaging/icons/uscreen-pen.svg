@@ -1,0 +1,18 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110" width="110" height="110">
+  <!-- Graphics-tablet mode: same tablet and stylus as the app icon, screen dark. -->
+  <defs>
+    <linearGradient id="g1" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(82.534,72.323,-84.846,74.349,12.832,21.54)">
+      <stop offset="0" stop-color="#5be89a"/>
+      <stop offset=".5" stop-color="#3ddc84"/>
+      <stop offset="1" stop-color="#0b8f4e"/>
+    </linearGradient>
+    <linearGradient id="g2" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(47.884,47.369,-325.393,321.891,39.932,.892)">
+      <stop offset="0" stop-color="#5be89a"/>
+      <stop offset=".5" stop-color="#3ddc84"/>
+      <stop offset="1" stop-color="#0b8f4e"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#g1)" d="m16.9 29.2l65.8-7.6q5.4-0.6 6.1 4.8l6.5 54.3q0.6 4.9-4.3 5.5l-65.9 7.6q-5.1 0.6-5.7-4.5l-6.5-54.2q-0.6-5.2 4-5.9z"/>
+  <path fill="#1c1b18" transform="translate(55 55) scale(0.74) translate(-55 -55)" d="m16.9 29.2l65.8-7.6q5.4-0.6 6.1 4.8l6.5 54.3q0.6 4.9-4.3 5.5l-65.9 7.6q-5.1 0.6-5.7-4.5l-6.5-54.2q-0.6-5.2 4-5.9z"/>
+  <path fill="url(#g2)" d="m48.82 33.12l30.88-29.92q3-3 6 0 3 3 0 6l-36.6 36.6q-0.4 0.4-1 0.6l-5.4 1.2q-0.9 0.2-1.5-0.4-0.6-0.6-0.4-1.5l1.2-5.4c0.13-0.27 2.59-2.95 6.82-7.18z"/>
+</svg>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UScreen adaptive foreground: the desktop logo (uscreen_logo_v11) as a vector,
+     scaled so its farthest point sits on the 66dp safe-zone circle of the 108dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="110"
+    android:viewportHeight="110">
+    <group
+        android:scaleX="0.5554"
+        android:scaleY="0.5554"
+        android:pivotX="55"
+        android:pivotY="55">
+        <group
+            android:rotation="-6.6"
+            android:pivotX="54.08"
+            android:pivotY="57.69">
+            <!-- body (bezel) -->
+            <path android:pathData="M20.8,25.12 H87.36999999999999 A5,5 0 0 1 92.36999999999999,30.12 V85.25 A5,5 0 0 1 87.36999999999999,90.25 H20.8 A5,5 0 0 1 15.8,85.25 V30.12 A5,5 0 0 1 20.8,25.12 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="12"
+                        android:startY="20"
+                        android:endX="100"
+                        android:endY="95"
+                        android:startColor="#5BE89A"
+                        android:centerColor="#3DDC84"
+                        android:endColor="#0B8F4E" />
+                </aapt:attr>
+            </path>
+            <!-- screen -->
+            <path android:pathData="M24.8,31.12 H83.36999999999999 A3,3 0 0 1 86.36999999999999,34.120000000000005 V81.25 A3,3 0 0 1 83.36999999999999,84.25 H24.8 A3,3 0 0 1 21.8,81.25 V34.120000000000005 A3,3 0 0 1 24.8,31.12 Z"
+                android:fillColor="#DFFFEF"
+                android:fillAlpha="0.8" />
+        </group>
+        <!-- stylus -->
+        <path android:pathData="M48.82 33.12l30.88-29.92q3-3 6 0 3 3 0 6l-36.6 36.6q-0.4 0.4-1 0.6l-5.4 1.2q-0.9 0.2-1.5-0.4-0.6-0.6-0.4-1.5l1.2-5.4c0.13-0.27 2.59-2.95 6.82-7.18z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="48"
+                    android:startY="60"
+                    android:endX="86"
+                    android:endY="20"
+                    android:startColor="#4FD689"
+                    android:centerColor="#22B46D"
+                    android:endColor="#0D8A4D" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>
