@@ -1293,6 +1293,17 @@ int main(int argc, char* argv[]) {
     app.setQuitOnLastWindowClosed(false);
     SettingsWindow w;
     w.show();
+    // `slate-gui --screenshot FILE` saves a picture of the window once it has settled, then quits. Used for the
+    // pictures in the documentation.
+    const QStringList args = app.arguments();
+    const int shot = args.indexOf("--screenshot");
+    if (shot >= 0 && shot + 1 < args.size()) {
+        const QString file = args.at(shot + 1);
+        QTimer::singleShot(2500, &w, [&w, &app, file] {
+            w.grab().save(file);
+            app.quit();
+        });
+    }
     return app.exec();
 }
 

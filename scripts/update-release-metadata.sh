@@ -6,7 +6,6 @@
 #                     the download button, the package names in the install
 #                     table, the release and "last updated" dates
 #   docs/llms.txt     "Current version: X (date)" and "Last verified: date"
-#   docs/sitemap.xml  every <lastmod>
 #   CITATION.cff      version and date-released
 #   packaging/        pkgver in the PKGBUILD, Version in the deb control file
 #                     and the rpm spec
@@ -54,9 +53,6 @@ RULES = {
     "docs/llms.txt": [
         (rf"Current version: {NUM} \({DAY}\)", f"Current version: {version} ({date})"),
         (rf"Last verified: {DAY}", f"Last verified: {date}"),
-    ],
-    "docs/sitemap.xml": [
-        (rf"<lastmod>{DAY}</lastmod>", f"<lastmod>{date}</lastmod>"),
     ],
     # Patched again at build time; kept current here so a PKGBUILD taken
     # straight from the repository builds the release too (#21).

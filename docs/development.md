@@ -149,10 +149,15 @@ Before that, for a new version:
 3. `make release-metadata DATE=YYYY-MM-DD` (or
    `scripts/update-release-metadata.sh X.Y.Z YYYY-MM-DD`): rewrites the
    version, dates and package names in `docs/index.html` (including the
-   JSON-LD), `docs/llms.txt`, `docs/sitemap.xml` and `CITATION.cff`.
+   JSON-LD), `docs/llms.txt` and `CITATION.cff`.
 4. Commit, tag `vX.Y.Z`, push both.
 
 `make publish` re-checks all of it (`update-release-metadata.sh --check`,
 the Cargo/Gradle versions, the changelog entry) and stops with a message
 naming the stale file rather than publishing a page that still says the
 previous version. The date defaults to today; `RELEASE_DATE=YYYY-MM-DD` overrides it.
+
+## Screenshots for the docs
+
+`slate-gui --screenshot FILE` opens the settings window, saves a picture of it after a moment and quits.
+The Android screenshot comes from `adb exec-out screencap -p > FILE`. Pictures live in `docs/screenshots/`.

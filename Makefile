@@ -96,7 +96,7 @@ stop:
 publish:
 	./scripts/publish-release.sh $(NOTES)
 
-# Write VERSION and the release date into the website, llms.txt, sitemap and
+# Write VERSION and the release date into the website, llms.txt and
 # CITATION.cff. Usage: make release-metadata DATE=2026-09-15 (default: today)
 release-metadata:
 	./scripts/update-release-metadata.sh $(VERSION) $(or $(DATE),$(shell date +%F))

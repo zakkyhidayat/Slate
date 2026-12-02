@@ -21,6 +21,16 @@ KDE Plasma on Wayland is the target desktop. Slate has **no releases yet**:
 · [Benchmarks](docs/benchmarks.md)
 · [FAQ](#faq)
 
+## Screenshots
+
+![Slate on the tablet: the settings panel over the PC's screen](docs/screenshots/slate-android.png)
+
+*The tablet app: its settings panel (resolution, rotation, sharpness and more) over the PC's screen.*
+
+![The Slate settings window on Linux](docs/screenshots/slate-linux.png)
+
+*The settings window on KDE Plasma.*
+
 ## Why Slate?
 
 - **A real second monitor, not a mirror.** A virtual display is created
