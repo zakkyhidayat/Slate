@@ -27,6 +27,10 @@ KDE Plasma on Wayland is the target desktop. Slate has **no releases yet**:
 
 *The tablet app: its settings panel (resolution, rotation, sharpness and more) over the PC's screen.*
 
+![Slate on a tablet held upright, with the desktop in portrait](docs/screenshots/slate-android-portrait.png)
+
+*The same app with the tablet held upright and rotation on Auto: the virtual display becomes portrait, so the desktop stands upright without stretching.*
+
 ![The Slate settings window on Linux](docs/screenshots/slate-linux.png)
 
 *The settings window on KDE Plasma.*
