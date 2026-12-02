@@ -68,7 +68,11 @@ h3 { font-size: 19px; letter-spacing: -0.01em; margin: 0 0 6px; font-weight: 700
 .note { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
 
 .hero { padding: 72px 0 0; }
-.hero-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 64px; align-items: center; }
+.hero-grid { display: grid; grid-template-columns: 1fr; gap: 56px; justify-items: center; text-align: center; }
+.hero-grid > div:first-child { max-width: 44em; }
+.hero .lead { margin-left: auto; margin-right: auto; }
+.hero .cta { justify-content: center; }
+.hero .cycle { width: 100%; }
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin: 56px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .facts div { padding-top: 18px; }
 .facts dt { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0 0 6px; }
@@ -116,25 +120,58 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: 
 footer a { color: var(--muted); }
 footer p { margin: 0; }
 
-/* Connect animation: the tablet waits, the cable is plugged in, then the tablet shows the PC's screen. */
-.connect { margin: 0; position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
-.connect-stage { position: relative; aspect-ratio: 16 / 10; }
-.c-laptop { position: absolute; left: 3.75%; top: 15%; width: 61.25%; }
-.c-laptop img { display: block; width: 100%; height: auto; }
-.c-laptop-screen { position: absolute; left: 13.31%; top: 3.53%; width: 73.16%; height: 62.5%; object-fit: cover; }
-.c-tablet { position: absolute; left: 72.5%; top: 54%; width: 23.75%; }
-.c-tablet > img { display: block; width: 100%; height: auto; }
-.c-tablet-screen { position: absolute; left: 3.43%; top: 5.56%; width: 93%; height: 88.99%; overflow: hidden; border-radius: 3%; }
-.c-tablet-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.c-live { animation: c-live 9s ease-in-out infinite; opacity: 0; }
-.c-wait { animation: c-wait 9s ease-in-out infinite; opacity: 1; }
-.c-cable { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.c-cable path { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: c-draw 9s ease-in-out infinite; }
-@keyframes c-draw { 0% { stroke-dashoffset: 1; } 25% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
-@keyframes c-live { 0%, 38% { opacity: 0; } 46%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
-@keyframes c-wait { 0%, 38% { opacity: 1; } 46%, 88% { opacity: 0; } 96%, 100% { opacity: 1; } }
+/* Hero: one laptop, and the three devices take turns connecting to it. Each scene is one finished picture. */
+.cycle { margin: 0; position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
+.cycle img { display: block; width: 100%; height: auto; }
+.cycle .cyc { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.cyc-1 { animation: cyc-a 9s ease-in-out infinite; }
+.cyc-2 { animation: cyc-b 9s ease-in-out infinite; }
+.cyc-3 { animation: cyc-c 9s ease-in-out infinite; }
+/* One device at a time: each fades out completely before the next fades in, so two devices never overlap. */
+@keyframes cyc-a { 0%, 28% { opacity: 1; } 32%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes cyc-b { 0%, 32% { opacity: 0; } 36%, 60% { opacity: 1; } 64%, 100% { opacity: 0; } }
+@keyframes cyc-c { 0%, 64% { opacity: 0; } 68%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+.shot { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); margin: 0; }
+.shot img { width: 100%; height: auto; display: block; }
+
+.points { list-style: none; counter-reset: p; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; }
+.points li { counter-increment: p; display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; padding: 28px 0 30px; border-top: 1px solid var(--line); }
+.points li::before { content: counter(p, decimal-leading-zero); font-weight: 700; font-size: 14px; color: var(--accent); padding-top: 4px; font-variant-numeric: tabular-nums; }
+.points p { margin: 0; color: var(--muted); font-size: 16px; }
+
+.two { display: grid; grid-template-columns: 1fr 1.15fr; gap: 72px; align-items: center; }
+.big { font-size: clamp(64px, 8.6vw, 112px); font-weight: 800; letter-spacing: -0.045em; line-height: .95; color: var(--accent); margin: 0; font-variant-numeric: tabular-nums; }
+.big-label { color: var(--muted); font-size: 16px; margin: 14px 0 0; }
+.stat { display: flex; gap: 48px; flex-wrap: wrap; margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
+.stat strong { display: block; font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; font-weight: 800; }
+.stat span { color: var(--muted); font-size: 14.5px; }
+
+table.deps { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 15px; }
+table.deps th, table.deps td { text-align: left; padding: 14px 14px 14px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+table.deps th { font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+table.deps td:first-child { font-weight: 600; width: 30%; padding-right: 24px; }
+.deps-note { color: var(--muted); font-size: 14px; margin: 0 0 56px; max-width: 42em; }
+
+.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 0; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; padding: 28px 0; border-top: 1px solid var(--line); }
+.steps li::before { content: counter(s, decimal-leading-zero); font-weight: 700; font-size: 14px; color: var(--accent); padding-top: 4px; font-variant-numeric: tabular-nums; }
+.steps p { margin: 0; color: var(--muted); font-size: 16px; }
+.steps p + p, .steps pre { margin-top: 12px; }
+pre { margin: 0; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); overflow-x: auto; font: 500 13.5px/1.55 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); }
+code { font: 500 .9em ui-monospace, Menlo, Consolas, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 2px 6px; border-radius: 6px; }
+pre code { background: none; padding: 0; }
+
+.fork { max-width: 46em; }
+.fork p { margin: 0 0 16px; color: var(--muted); font-size: 17.5px; }
+.fork a { color: var(--ink); font-weight: 600; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
+footer a { color: var(--muted); }
+footer p { margin: 0; }
+
 @media (max-width: 900px) {
-  .hero-grid, .two { grid-template-columns: 1fr; gap: 44px; }
+  .two { grid-template-columns: 1fr; gap: 44px; }
   .facts { grid-template-columns: 1fr 1fr; gap: 24px 28px; }
   .points { grid-template-columns: 1fr; }
   section { padding: 72px 0; }
@@ -148,10 +185,7 @@ footer p { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .c-live, .c-wait, .c-cable path { animation: none; }
-  .c-cable path { stroke-dashoffset: 0; }
-  .c-live { opacity: 1; }
-  .c-wait { opacity: 0; }
+  .cyc-1 { animation: none; opacity: 1; }
 }
 </style>
 </head>
@@ -189,21 +223,11 @@ footer p { margin: 0; }
           </div>
           <p class="note">Free software, GPL-3.0-or-later. A fork of <a href="https://github.com/majmichu1/UScreen">UScreen</a>.</p>
         </div>
-        <figure class="connect" role="img" aria-label="Animation: the tablet waits for the PC, a USB cable connects it to the laptop, and the tablet then shows the PC's screen.">
-          <div class="connect-stage">
-            <div class="c-laptop">
-              <img src="screenshots/frame-laptop.png" alt="">
-              <img class="c-laptop-screen" src="screenshots/desktop-clean.png" alt="">
-            </div>
-            <svg class="c-cable" viewBox="0 0 1600 1000" aria-hidden="true"><path pathLength="1" d="M1036 800 C1100 820 1100 660 1160 660"/></svg>
-            <div class="c-tablet">
-              <img src="screenshots/frame-tablet.png" alt="">
-              <div class="c-tablet-screen">
-                <img class="c-wait" src="screenshots/tablet-waiting.png" alt="">
-                <img class="c-live" src="screenshots/desktop-clean.png" alt="">
-              </div>
-            </div>
-          </div>
+        <figure class="cycle" role="img" aria-label="Animation: the laptop's extended display connects in turn to a Galaxy Tab S11, a Lenovo Legion Y700 and a Galaxy Z Fold8.">
+          <img src="screenshots/scene-laptop.png" alt="">
+          <img class="cyc cyc-1" src="screenshots/dev-s11.png" alt="">
+          <img class="cyc cyc-2" src="screenshots/dev-y700.png" alt="">
+          <img class="cyc cyc-3" src="screenshots/dev-fold8.png" alt="">
         </figure>
       </div>
       <dl class="facts">
@@ -212,6 +236,16 @@ footer p { margin: 0; }
         <div><dt>Input</dt><dd>Touch, and a pen with pressure, tilt and eraser</dd></div>
         <div><dt>Desktop</dt><dd>KDE Plasma 6 on Wayland</dd></div>
       </dl>
+    </div>
+  </section>
+
+  <section id="devices">
+    <div class="wrap">
+      <h2>Tablets, phones and foldables</h2>
+      <p class="sub">Each device runs the Slate app in extended mode. Sizes are drawn to scale against the real screens.</p>
+      <figure class="shot">
+        <img src="screenshots/devices-hero.png" alt="Slate running on three devices in extended mode: a Galaxy Tab S11 in landscape, a Lenovo Legion Y700 in portrait, and a Galaxy Z Fold8 unfolded.">
+      </figure>
     </div>
   </section>
 
