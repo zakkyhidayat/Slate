@@ -9,7 +9,7 @@ and must be updated together — the session token between them needs both.
 | file | for | command |
 | --- | --- | --- |
 | `slate_<ver>_amd64.deb` | Debian 12+, Ubuntu 22.04+, Mint, Pop | `sudo apt install ./slate_*.deb` — pulls `evdi-dkms`, `ffmpeg` and `adb` |
-| `slate-<ver>-1.x86_64.rpm` | openSUSE | `sudo zypper install ./slate-*.rpm` |
+| `slate-<ver>-1.x86_64.rpm` | openSUSE Tumbleweed | add Packman and install its ffmpeg first (the OSS one has no VAAPI H.264 encoder), then `sudo zypper install --from packman --allow-vendor-change ffmpeg`, then `sudo zypper install ./slate-*.rpm` — see below |
 | `slate-<ver>-1.x86_64.rpm` | Fedora | enable [RPM Fusion](https://rpmfusion.org/Configuration) first (stock Fedora has no `ffmpeg`), then `sudo dnf install --allowerasing ./slate-*.rpm`, then build the evdi module from [DisplayLink/evdi](https://github.com/DisplayLink/evdi) — it is not packaged for Fedora |
 | `slate-<ver>-PKGBUILD.tar.gz` | Arch, Manjaro, EndeavourOS, CachyOS | `mkdir slate && tar xf slate-*-PKGBUILD.tar.gz -C slate && cd slate && makepkg -si` (run `makepkg` inside the folder with the `PKGBUILD`, not on the archive) — pulls `evdi-dkms` from the AUR |
 | `slate-<ver>-linux-x86_64.tar.gz` | anything else, or Bazzite/Nobara | extract, `./scripts/install.sh` |
@@ -73,20 +73,37 @@ something is.
 See [SECURITY.md](../SECURITY.md) for the reasoning and for a complete
 uninstall.
 
-## Dependencies by distribution (for the curious)
+## Dependencies by distribution
 
-Checked on each of them, not from memory:
+Slate needs these at runtime, whatever the distribution:
 
-| | ffmpeg | adb | evdi module |
-| --- | --- | --- | --- |
-| Arch | `ffmpeg` | `android-tools` | AUR: `evdi-dkms` |
-| Debian / Ubuntu | `ffmpeg` | `adb` | `evdi-dkms` |
-| Fedora | RPM Fusion, `--allowerasing` to replace `ffmpeg-free` | `android-tools` | not packaged — build from source |
-| openSUSE | `ffmpeg` | `android-tools` | `evdi` |
-| Bazzite / Nobara | in the image | `android-tools` | in the image |
+- **ffmpeg with a hardware H.264 encoder**: `h264_vaapi` (Intel, AMD) or
+  `h264_nvenc` (NVIDIA). `libopenh264` is the software fallback. Check with
+  `ffmpeg -hide_banner -encoders | grep -E "vaapi|nvenc|openh264"`.
+- **adb** (`android-tools`): talks to the tablet over USB.
+- **evdi** kernel module: the virtual display. The helper ships its own copy of
+  libevdi, so no distribution needs a libevdi package to run.
+- **uinput**: the virtual pen and touch devices.
+- **Qt 6 Widgets and Network**, and **libdrm**: the settings window.
 
-The helper ships with its own copy of libevdi (LGPL-2.1, unmodified, found
-through an `$ORIGIN` rpath), so no distribution needs a libevdi package.
+Verified means checked on that system, not from memory:
+
+| Distribution | ffmpeg | adb | evdi | Status |
+| --- | --- | --- | --- | --- |
+| openSUSE Tumbleweed | Packman `ffmpeg` (9.1). The OSS `ffmpeg` is built without `h264_vaapi` and `hevc_vaapi` | `android-tools` (OSS) | `evdi` (OSS) | Verified: Packman's libavcodec has both VAAPI encoders; OSS's does not |
+| Fedora | RPM Fusion `ffmpeg`, `--allowerasing` to replace `ffmpeg-free` | `android-tools` | not packaged: build [DisplayLink/evdi](https://github.com/DisplayLink/evdi) | Not verified yet |
+| Arch | `ffmpeg` (extra) | `android-tools` | AUR `evdi-dkms` | Not verified yet |
+| Debian 12+ / Ubuntu 22.04+ | `ffmpeg` | `adb` | `evdi-dkms` (`libevdi1`, `libevdi-dev` for the helper) | Not verified yet |
+| Tarball (`scripts/install.sh`) | installs `ffmpeg` and `adb` with the distribution's package manager | same | same | Installs the OSS `ffmpeg` on openSUSE, which lacks VAAPI: see openSUSE above |
+
+Notes:
+
+- The openSUSE row is the one that matters most: a Packman `ffmpeg` is needed
+  for Intel or AMD hardware encoding. The tarball installer does not do this
+  yet, so on openSUSE install Packman's ffmpeg first, as above.
+- Packman's ffmpeg is a vendor change, so zypper needs `--allow-vendor-change`.
+  Its dependencies (`libx264`, `libx265`, `libSvtAv1Enc`, `libvvenc`) come with it.
+- Run `slate doctor` after installing: it lists which encoders work on this machine.
 
 ## Building from source instead
 

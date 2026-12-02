@@ -100,17 +100,6 @@ pub struct FileConfig {
     /// more precision to work in, which is what removes banding from
     /// gradients at a given bitrate. Costs a format conversion per frame.
     pub ten_bit: bool,
-    /// Require the tablet to present this run's session token before it is
-    /// sent any video or allowed to inject input. The token is handed to the
-    /// app over adb when it is launched. Without this, any local process —
-    /// or any other app on the tablet — could connect to the loopback ports,
-    /// read the screen and drive the mouse. Off only if you need an app
-    /// older than 1.1.0 to keep working.
-    pub require_token: bool,
-    /// How many tablets may be attached at once, each as its own virtual
-    /// screen. Needs that many EVDI devices: the installer sets
-    /// initial_device_count to match. 1 keeps everything exactly as before.
-    pub max_tablets: u32,
     /// The DRM render node VAAPI encodes on, e.g. `/dev/dri/renderD129`.
     /// Empty picks the first node that really encodes a frame: on a laptop
     /// with two GPUs `renderD128` is whichever driver loaded first, and when
@@ -154,8 +143,6 @@ impl Default for FileConfig {
             pen_only: false,
             tray_icon: "system".into(),
             ten_bit: false,
-            require_token: true,
-            max_tablets: 1,
             vaapi_device: String::new(),
             tablets: std::collections::HashMap::new(),
             pointer_handoff: true,
@@ -239,7 +226,6 @@ impl FileConfig {
 
         self.quality = self.quality.clamp(MIN_QUALITY, MAX_QUALITY);
         self.stream_scale = self.stream_scale.clamp(1, 4);
-        self.max_tablets = self.max_tablets.clamp(1, 4);
         self.width = self.width.clamp(640, 8192);
         self.height = self.height.clamp(480, 8192);
     }

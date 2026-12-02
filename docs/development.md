@@ -35,7 +35,7 @@ cc -O2 -Ihost/evdi -o /tmp/evdi_idle_test host/evdi/evdi_idle_test.c -levdi -lpt
 
 `scripts/fake-tablet.py` pretends to be a tablet on the loopback ports
 (authenticates, reports a resolution, acks frames). With
-`SLATE_FAKE_TABLET=fake1,fake2` and `max_tablets = 2` it exercises a
+`SLATE_FAKE_TABLET=fake1,fake2` and two EVDI devices it exercises a
 second pipeline without a second device.
 
 ## Project layout

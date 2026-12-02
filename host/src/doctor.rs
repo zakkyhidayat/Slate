@@ -354,7 +354,7 @@ async fn check_tablet(r: &mut Report, cfg: &FileConfig) {
             );
             r.hint(&format!(
                 "attached: {}. The daemon drives the first one and launches the app there, \
-                 so a second device shows nothing. Unplug the others, or raise max_tablets \
+                 so a second device shows nothing. Unplug the others, or add EVDI devices \
                  to give each its own screen.",
                 named.join(", ")
             ));
@@ -770,22 +770,14 @@ fn check_config(r: &mut Report, cfg: &FileConfig) {
         .ok()
         .and_then(|t| toml::from_str(&t).ok());
     r.line(Level::Ok, "config file", &format!("{}", path.display()));
-    if cfg.max_tablets > 1 {
-        let cards = crate::vdisplay::evdi_cards().len() as u32;
-        if cards >= cfg.max_tablets {
-            r.line(Level::Ok, "tablet slots", &format!("{} (EVDI devices: {})", cfg.max_tablets, cards));
-        } else {
-            r.line(
-                Level::Warn,
-                "tablet slots",
-                &format!("{} wanted, but only {} EVDI device(s) exist", cfg.max_tablets, cards),
-            );
-            r.hint(&format!(
-                "for this boot: echo 1 | sudo tee /sys/devices/evdi/add   (repeat {} time(s)); \
-                 for every boot: initial_device_count={} in /etc/modprobe.d/slate-evdi.conf",
-                cfg.max_tablets - cards, cfg.max_tablets
-            ));
-        }
+    // One tablet screen per EVDI device; more devices, more tablets.
+    let cards = crate::vdisplay::evdi_cards().len();
+    r.line(Level::Ok, "tablet screens", &format!("up to {} (EVDI devices)", cards.max(1)));
+    if cards < 2 {
+        r.hint(
+            "for more tablets at once: initial_device_count=N in /etc/modprobe.d/slate-evdi.conf \
+             (N = how many tablets you want), then reload evdi or reboot",
+        );
     }
     r.line(
         Level::Ok,

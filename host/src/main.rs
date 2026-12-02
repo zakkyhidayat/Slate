@@ -262,26 +262,20 @@ async fn run_daemon(cli: Cli) -> Result<()> {
         instance: 0,
         // With several tablets every helper is pinned to its own card; the
         // helper's own search would give each of them the same one.
-        card: if file_cfg.max_tablets > 1 { vdisplay::evdi_cards().into_iter().min() } else { None },
+        card: if tablet_slots() > 1 { vdisplay::evdi_cards().into_iter().min() } else { None },
     };
 
     // One secret per daemon run. Handed to the app over adb when it is
     // launched; anything connecting to the loopback ports without it gets
-    // nothing. See config::FileConfig::require_token.
-    let token: Option<String> = if file_cfg.require_token {
-        // Fail closed. Running without a token because the runtime dir was
-        // unwritable would quietly turn a required check into no check.
-        match runtime::new_session_token() {
-            Ok(t) => Some(t),
-            Err(e) => anyhow::bail!(
-                "require_token is on but no session token could be created: {}. \
-                 Fix the runtime directory, or set require_token = false.",
-                e
-            ),
-        }
-    } else {
-        warn!("require_token = false: any local process can read the screen and inject input");
-        None
+    // nothing. Always on: the app and the daemon ship together, so there is
+    // no older app to keep working. Fail closed: running without a token
+    // because the runtime dir was unwritable would quietly drop the check.
+    let token: Option<String> = match runtime::new_session_token() {
+        Ok(t) => Some(t),
+        Err(e) => anyhow::bail!(
+            "no session token could be created: {}. Fix the runtime directory.",
+            e
+        ),
     };
     let relaunch = std::sync::Arc::new(tokio::sync::Notify::new());
 
@@ -480,10 +474,9 @@ async fn run_daemon(cli: Cli) -> Result<()> {
 
     // Plug-and-play: watch for the tablet over ADB, set up port forwarding
     // and launch the app whenever it's (re)connected.
-    let auto_launch = file_cfg.auto_launch_app;
     let adb_token = token.clone();
     let extra = ExtraSessionTemplate {
-        max_tablets: file_cfg.max_tablets,
+        max_tablets: tablet_slots(),
         cap_template: capture::CaptureConfig {
             helper_path: find_helper(&cli.helper),
             edid_path: None,
@@ -509,7 +502,7 @@ async fn run_daemon(cli: Cli) -> Result<()> {
     };
     let settings_tx_adb = settings_tx.clone();
     let adb_handle = tokio::spawn(async move {
-        adb_monitor(video_port, input_port, auto_launch, tablet_tx, adb_token, relaunch, extra, settings_tx_adb, serial_tx).await;
+        adb_monitor(video_port, input_port, tablet_tx, adb_token, relaunch, extra, settings_tx_adb, serial_tx).await;
     });
 
     println!();
@@ -748,6 +741,12 @@ fn spawn_display_gate(
 
 /// Presence is published on `tablet_tx` so the capture manager can bring the
 /// virtual display up and down along with the tablet.
+/// How many tablets can have a screen at once: one per EVDI device that exists. The app gets no say in it; the
+/// screens are the limit, and the USB ports are the only other one.
+fn tablet_slots() -> u32 {
+    vdisplay::evdi_cards().len().max(1) as u32
+}
+
 /// Everything needed to bring up a pipeline for a second (third, ...)
 /// tablet on demand. The first tablet is wired at startup like it always
 /// was; these are spawned when another serial shows up and torn down when
@@ -804,13 +803,11 @@ fn spawn_extra_session(t: &ExtraSessionTemplate, instance: u32) -> Option<ExtraS
     cfg.card = cards.get(instance as usize).copied();
     if cfg.card.is_none() {
         warn!(
-            "Tablet {} has no EVDI device of its own: {} exist, {} are wanted. \
-             Put initial_device_count={} in /etc/modprobe.d/slate-evdi.conf, \
+            "Tablet {} has no EVDI device of its own: {} exist. \
+             Add EVDI devices with initial_device_count in /etc/modprobe.d/slate-evdi.conf, \
              then `sudo modprobe -r evdi && sudo modprobe evdi` or reboot.",
             instance + 1,
-            cards.len(),
-            t.max_tablets,
-            t.max_tablets
+            cards.len()
         );
         return None;
     }
@@ -914,7 +911,7 @@ fn spawn_extra_session(t: &ExtraSessionTemplate, instance: u32) -> Option<ExtraS
 }
 
 /// Keeps watching for tablets. The first serial seen gets the pipeline wired
-/// at startup; with max_tablets > 1, further serials each get a pipeline of
+/// at startup; with more than one EVDI device, further serials each get a pipeline of
 /// their own for as long as they stay attached.
 ///
 /// Presence is published on `tablet_tx` so the capture manager can bring the
@@ -923,7 +920,6 @@ fn spawn_extra_session(t: &ExtraSessionTemplate, instance: u32) -> Option<ExtraS
 async fn adb_monitor(
     video_port: u16,
     input_port: u16,
-    auto_launch: bool,
     tablet_tx: watch::Sender<bool>,
     token: Option<String>,
     relaunch: std::sync::Arc<tokio::sync::Notify>,
@@ -980,7 +976,7 @@ async fn adb_monitor(
                 let _ = serial_tx.send(Some(serial.clone()));
                 apply_tablet_profile(serial, &settings_tx).await;
                 if !is_fake_serial(serial) {
-                    on_tablet_connected(serial, video_port, input_port, auto_launch, token.as_deref()).await;
+                    on_tablet_connected(serial, video_port, input_port, auto_launch_now(), token.as_deref()).await;
                 }
                 let _ = tablet_tx.send(true);
                 current = found.clone();
@@ -991,7 +987,7 @@ async fn adb_monitor(
                 info!("Different tablet connected ({} → {})", old, serial);
                 let _ = serial_tx.send(Some(serial.clone()));
                 apply_tablet_profile(serial, &settings_tx).await;
-                on_tablet_connected(serial, video_port, input_port, auto_launch, token.as_deref()).await;
+                on_tablet_connected(serial, video_port, input_port, auto_launch_now(), token.as_deref()).await;
                 let _ = tablet_tx.send(true);
                 current = found.clone();
                 relaunches = 0;
@@ -1062,7 +1058,7 @@ async fn adb_monitor(
                     .map(|f| f.split(',').any(|x| x.trim() == serial))
                     .unwrap_or(false);
                 if !is_fake {
-                    on_tablet_connected(&serial, sess.video_port, sess.input_port, auto_launch, token.as_deref()).await;
+                    on_tablet_connected(&serial, sess.video_port, sess.input_port, auto_launch_now(), token.as_deref()).await;
                 }
                 let _ = sess.tablet_tx.send(true);
                 extras.insert(serial, sess);
@@ -1101,7 +1097,7 @@ async fn adb_monitor(
                 if !is_fake_serial(serial) {
                     restore_forwarding(serial, video_port, input_port).await;
                 }
-                if !auto_launch || is_fake_serial(serial) {
+                if !auto_launch_now() || is_fake_serial(serial) {
                     continue;
                 }
                 match app_running(serial).await {
@@ -1211,6 +1207,12 @@ async fn app_running(serial: &str) -> Option<bool> {
         return None;
     }
     Some(!String::from_utf8_lossy(&out.stdout).trim().is_empty())
+}
+
+/// Read from the file at each plug-in, not once at start, so the settings
+/// window can switch it off or on without a restart.
+fn auto_launch_now() -> bool {
+    config::FileConfig::load().auto_launch_app
 }
 
 async fn on_tablet_connected(
@@ -1324,7 +1326,7 @@ async fn pick_device(devices: &[String], current: Option<&str>) -> Option<String
         }
         warn!(
             "{} Android devices attached and none has the app installed; using {}. \
-             Unplug the others, or raise max_tablets to give each its own screen.",
+             Unplug the others, or add EVDI devices to give each its own screen.",
             devices.len(),
             usb[0]
         );

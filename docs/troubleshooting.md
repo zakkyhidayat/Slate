@@ -68,7 +68,7 @@ against Debian 12's glibc and run on anything since; update.
 
 ## Two EVDI devices, wrong one used
 
-With `max_tablets = 1` the helper picks any free EVDI card. That is fine; the
+With one tablet the helper picks any free EVDI card. That is fine; the
 number is not meaningful.
 
 ## Getting more help

@@ -24,10 +24,8 @@ window only shows them, with a button for KDE's display settings.
 | `display_rotation` | `"landscape"` | `landscape`, `portrait`, `auto` | Set on the tablet, and saved here. `auto` follows the tablet's own orientation. An old `inverted` is read as `landscape`. |
 | `pen_only` | `false` | | Graphics-tablet mode: nothing is streamed, the pen and touch drive your own screen. Also switchable from the tablet. |
 | `pointer_handoff` | `true` | | Leave an ordinary cursor where the pen was lifted. `false` creates no such device; the mouse stays where it was. |
-| `max_tablets` | `1` | 1–4 | How many tablets at once, each its own screen. Needs that many EVDI devices (the installer sets them). |
 | `vaapi_device` | `""` | a render node | e.g. `/dev/dri/renderD129`. Empty picks the first node that really encodes a frame. |
-| `auto_launch_app` | `true` | | Start the app on the tablet when it is plugged in. |
-| `require_token` | `true` | | The tablet must present this run's session token before it gets video or can inject input. Turn off only for an app older than 1.1.0. |
+| `auto_launch_app` | `true` | | Start the app on the tablet when it is plugged in. Read at each plug-in, so no restart is needed. |
 | `video_port`, `input_port` | `8890`, `8891` | | Loopback ports for video and for input/control. Change them only if something else uses these. |
 
 ## Per-tablet settings
@@ -55,4 +53,4 @@ built the moment the tablet is plugged in, instead of after it has answered.
 ## Security notes
 
 The ports listen on `127.0.0.1` only; the tablet reaches them through
-`adb reverse`. Leave `require_token` on unless you have to.
+`adb reverse`. The session token is always required; there is no setting for it.

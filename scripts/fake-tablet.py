@@ -4,7 +4,7 @@
 Connects to the daemon's input WebSocket and video stream for one slot,
 authenticates with the session token, reports a resolution, and acks every
 frame it receives - enough to drive a whole pipeline without a device.
-Used together with SLATE_FAKE_TABLET=<serial> and max_tablets > 1 to test
+Used together with SLATE_FAKE_TABLET=<serial> and more than one EVDI device to test
 a second slot with a single physical tablet.
 
     scripts/fake-tablet.py --slot 1 --seconds 20

@@ -122,8 +122,6 @@ QVariantMap defaultConfig() {
     m["position"] = QString("right");
     m["display_rotation"] = QString("landscape");
     m["ten_bit"] = false;
-    m["require_token"] = true;
-    m["max_tablets"] = 1;
     m["vaapi_device"] = QString();
     m["pointer_handoff"] = true;
     m["auto_resolution"] = true;
@@ -493,6 +491,45 @@ QColor kdeViewColor(const QPalette& fallback) {
     return fallback.color(QPalette::Base);
 }
 
+// Whether the desktop draws this window with rounded corners. The program cannot see that itself: the compositor
+// or the window manager rounds the corners, so the answer comes from the desktop's own settings. Unknown desktops
+// count as square, which is the safe answer: square content never looks clipped.
+enum class WindowCorners { Square, Rounded };
+
+WindowCorners windowCorners() {
+    const QStringList desktops =
+        QString::fromLocal8Bit(qgetenv("XDG_CURRENT_DESKTOP")).toUpper().split(':', Qt::SkipEmptyParts);
+
+    // KDE Plasma: the Shape Corners effect rounds every window. Its switch is in kwinrc under [Plugins]; Plasma's
+    // default is on, so a missing key counts as rounded.
+    if (desktops.contains("KDE")) {
+        QString section;
+        for (const QString& raw : readLines(homeDir() + "/.config/kwinrc")) {
+            const QString line = raw.trimmed();
+            if (line.startsWith('[')) {
+                section = line;
+            } else if (section == "[Plugins]" && line.startsWith("kwin4_effect_shapecornersEnabled=")) {
+                return line.endsWith("true") ? WindowCorners::Rounded : WindowCorners::Square;
+            }
+        }
+        return WindowCorners::Rounded;
+    }
+
+    // Hyprland: the decoration's rounding is a number of pixels, zero for square corners.
+    if (qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE")) {
+        const QJsonObject option =
+            QJsonDocument::fromJson(runCapture("hyprctl", {"-j", "getoption", "decoration:rounding"}).toUtf8())
+                .object();
+        return option.value("int").toInt() > 0 ? WindowCorners::Rounded : WindowCorners::Square;
+    }
+
+    // GNOME's Mutter rounds the corners of every app window (there is no switch for it).
+    if (desktops.contains("GNOME")) return WindowCorners::Rounded;
+
+    // Sway, i3, Xfce, Cinnamon, X11 without a compositor, and anything else: square.
+    return WindowCorners::Square;
+}
+
 // Window and tray preferences belong to this program, not to the daemon, which
 // rewrites the config file without knowing about them.
 QSettings uiSettings() { return QSettings(QStringLiteral("slate"), QStringLiteral("slate-gui")); }
@@ -545,14 +582,10 @@ public:
     }
 
 public:
-    // For the documentation pictures: shows the About dialog, saves a picture of it and closes it.
+    // For the documentation pictures: opens the About overlay and saves a picture of the whole window with it.
     void screenshotAbout(const QString& file) {
-        QDialog* dialog = buildAbout();
-        dialog->show();
-        QTimer::singleShot(600, dialog, [dialog, file] {
-            dialog->grab().save(file);
-            dialog->deleteLater();
-        });
+        showAbout();
+        QTimer::singleShot(600, this, [this, file] { grab().save(file); });
     }
 
 private:
@@ -568,7 +601,6 @@ private:
     QLabel* message_ = nullptr;
     // Step 2: mode.
     // Step 3: connection.
-    QSpinBox* tablets_ = nullptr;
     // Step 4: screen.
     // Step 5: video.
     QComboBox* encoder_ = nullptr;
@@ -586,7 +618,6 @@ private:
     QAction* trayStart_ = nullptr;
     // Advanced.
     QFormLayout* videoForm_ = nullptr;
-    QCheckBox* token_ = nullptr;
     // Responsive layout: sections in order, placed in one or two columns.
     QList<QWidget*> sections_;
     QWidget* leftHost_ = nullptr;
@@ -598,6 +629,11 @@ private:
     QScrollArea* scroll_ = nullptr;
     QWidget* content_ = nullptr;
     QFrame* headerRule_ = nullptr;
+    // The About overlay, its card, and whether the desktop rounds this window's corners.
+    QWidget* aboutOverlay_ = nullptr;
+    QFrame* aboutCard_ = nullptr;
+    QLabel* aboutLogo_ = nullptr;
+    bool aboutRounded_ = false;
     QList<QFrame*> sectionRules_;
     // Groups that only apply when streaming (not in graphics-tablet mode).
     // Footer and toggles.
@@ -769,21 +805,6 @@ private:
         body->addWidget(columns);
 
 
-        // ----- Tablets -----
-        QFormLayout* conn;
-        auto* connBox = section(conn);
-        tablets_ = new QSpinBox;
-        tablets_->setRange(1, 4);
-        tablets_->setFixedWidth(kFieldWidth);
-        connect(tablets_, &QSpinBox::valueChanged, this, [this](int v) {
-            cfg_["max_tablets"] = v;
-            updateDirty();
-        });
-        conn->addRow(fieldLabel("Android device(s) at once:"), row(tablets_, infoButton(
-                         "Each tablet becomes its own screen. More than one needs that many EVDI devices "
-                         "(see slate doctor).")));
-        sections_ << connBox;
-
         // ----- Screen (streaming only) -----
         QFormLayout* screen;
         auto* screenBox = section(screen);
@@ -794,9 +815,6 @@ private:
         screen->addRow(fieldLabel("More settings:"), row(displayButton));
 
         sections_ << screenBox;
-        // The screens come first, then how many devices at once.
-        sections_.removeOne(screenBox);
-        sections_.insert(sections_.indexOf(connBox), screenBox);
 
         // ----- Video (streaming only) -----
         QFormLayout* video;
@@ -839,26 +857,20 @@ private:
         autoLaunch_ = new QCheckBox("Open app when plugged in");
         pointer_ = new QCheckBox("Leave cursor where pen lifts");
         autostart_ = new QCheckBox("Start when I log in");
-        connect(autoLaunch_, &QCheckBox::toggled, this, [this](bool on) { cfg_["auto_launch_app"] = on; updateDirty(); });
+        connect(autoLaunch_, &QCheckBox::toggled, this, [this](bool on) { saveAutoLaunch(on); });
         connect(pointer_, &QCheckBox::toggled, this, [this](bool on) { cfg_["pointer_handoff"] = on; updateDirty(); });
         connect(autostart_, &QCheckBox::clicked, this, &SettingsWindow::setAutostart);
-        token_ = new QCheckBox("Require pairing");
-        connect(token_, &QCheckBox::toggled, this, [this](bool on) { cfg_["require_token"] = on; updateDirty(); });
         auto* behaviour = new QWidget;
         auto* bv = new QVBoxLayout(behaviour);
         bv->setContentsMargins(0, 0, 0, 0);
         bv->addWidget(row(autoLaunch_, infoButton(
-            "Slate opens its Android app on a device as soon as it is connected.\n\nNeeds a restart.")));
+            "Slate opens its Android app on a device as soon as it is connected.")));
         bv->addWidget(row(pointer_, infoButton(
             "On: an ordinary mouse cursor stays where the pen was lifted.\n"
             "Off: the pen and touch only drive the device's screen, and the mouse stays where it was.\n\n"
             "Needs a restart.")));
         bv->addWidget(row(autostart_, infoButton(
-            "Slate starts when you log in, so plugging in a device is enough.\n\nApplies at once.")));
-        bv->addWidget(row(token_, infoButton(
-            "Only the Slate app paired with this computer can connect. Turn it off only on a computer you trust: "
-            "without it any local process can read the screen and inject input. Off only for an app older than 1.1.0.\n\n"
-            "Needs a restart.")));
+            "Slate starts when you log in, so plugging in a device is enough.")));
         start->addRow(fieldLabel("Behaviour:"), behaviour);
         sections_ << startBox;
 
@@ -880,7 +892,7 @@ private:
         // daemon. Other unsaved edits stay unsaved.
         connect(trayStyle_, &QComboBox::currentIndexChanged, this, [this](int) { saveTrayIcon(); });
         look->addRow(fieldLabel("Tray icon:"), row(trayStyle_, infoButton(
-            "Applies at once. Closing the window keeps Slate running in the tray; quit from the tray menu. "
+            "Closing the window keeps Slate running in the tray; quit from the tray menu. "
             "With no tray icon, closing the window quits Slate.")));
         sections_ << lookBox;
 
@@ -922,6 +934,8 @@ private:
         toolWarning_->setCursor(Qt::WhatsThisCursor);
         actions->addWidget(toolWarning_);
         // Ctrl+S does what the main button would do when there are changes: apply them and start or restart.
+        auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+        connect(escape, &QShortcut::activated, this, [this] { if (aboutOverlay_) aboutOverlay_->hide(); });
         auto* save = new QShortcut(QKeySequence::Save, this);
         connect(save, &QShortcut::activated, this, [this] { if (cfg_ != saved_) onMainButton(); });
         actions->addWidget(startStop_);
@@ -937,6 +951,13 @@ private:
             }
         }
         layoutColumns();
+        buildAbout();
+    }
+
+    // The About overlay always covers the whole settings window.
+    void resizeEvent(QResizeEvent* event) override {
+        QWidget::resizeEvent(event);
+        if (aboutOverlay_) aboutOverlay_->setGeometry(rect());
     }
 
     // One column, in the order the sections are set up: mode, tablets, screen,
@@ -1020,6 +1041,7 @@ private:
         content_->setPalette(surface);
         scroll_->setPalette(surface);
         scroll_->viewport()->setPalette(surface);
+        applyAboutTheme();
 
         const QColor mid = palette().color(QPalette::Mid);
         auto tintRule = [&mid, this](QFrame* rule) {
@@ -1078,13 +1100,28 @@ private:
                 recommended_ = candidate;
                 for (int i = 0; i < encoder_->count(); ++i) {
                     const QString e = encoder_->itemData(i).toString();
-                    encoder_->setItemText(i, encoderLabel(e) + (e == recommended_ ? "  (recommended)" : QString()));
+                    encoder_->setItemText(i, encoderLabel(e));
                 }
                 updateDirty();
                 return;
             }
             findRecommendedEncoder(index + 1);
         });
+    }
+
+    // Writes only open-on-connect, on top of what is already saved on disk. The daemon reads it at each plug-in, so
+    // it is saved at once, like the tray icon. Unsaved edits to the other settings stay unsaved.
+    void saveAutoLaunch(bool on) {
+        QVariantMap onDisk = saved_;
+        onDisk["auto_launch_app"] = on;
+        QString err;
+        if (!saveConfig(onDisk, &err)) {
+            setMessage(err);
+            return;
+        }
+        saved_["auto_launch_app"] = on;
+        cfg_["auto_launch_app"] = on;
+        updateDirty();
     }
 
     // Writes only the tray icon, on top of what is already saved on disk.
@@ -1117,11 +1154,9 @@ private:
             }
         };
         const QSignalBlocker e(encoder_),
-            t(tenBit_), n(tablets_), al(autoLaunch_), po(pointer_), tr(trayStyle_),
-            tk(token_);
+            t(tenBit_), al(autoLaunch_), po(pointer_), tr(trayStyle_);
 
 
-        tablets_->setValue(cfg_["max_tablets"].toInt());
 
 
         set(encoder_, cfg_["encoder"]);
@@ -1131,7 +1166,6 @@ private:
         pointer_->setChecked(cfg_["pointer_handoff"].toBool());
         set(trayStyle_, cfg_["tray_icon"]);
 
-        token_->setChecked(cfg_["require_token"].toBool());
     }
 
     void updateDirty() {
@@ -1189,18 +1223,34 @@ private:
         updateDirty();
     }
 
-    // The About dialog: the logo, what Slate is, where it comes from, and a link to the repository.
-    QDialog* buildAbout() {
-        auto* dialogPtr = new QDialog(this);
-        QDialog& dialog = *dialogPtr;
-        dialog.setWindowTitle("About Slate");
-        auto* layout = new QVBoxLayout(&dialog);
-        layout->setContentsMargins(28, 24, 28, 20);
-        layout->setSpacing(12);
-        auto* logo = new QLabel;
-        logo->setPixmap(logoPixmap(palette(), devicePixelRatioF(), 44));
-        logo->setAlignment(Qt::AlignCenter);
-        layout->addWidget(logo);
+    // About is an overlay over the whole settings window, not a window of its own: a dimmed layer with a card in the
+    // middle. The card's corners follow the desktop's window corners (see windowCorners).
+    void buildAbout() {
+        aboutRounded_ = windowCorners() == WindowCorners::Rounded;
+        aboutOverlay_ = new QWidget(this);
+        aboutOverlay_->setObjectName("aboutOverlay");
+        aboutOverlay_->setStyleSheet("#aboutOverlay { background: rgba(0, 0, 0, 120); }");
+        aboutOverlay_->hide();
+        auto* centre = new QHBoxLayout(aboutOverlay_);
+        centre->setContentsMargins(0, 0, 0, 0);
+        auto* column = new QVBoxLayout;
+        column->setContentsMargins(0, 0, 0, 0);
+        centre->addStretch(1);
+        centre->addLayout(column);
+        centre->addStretch(1);
+        column->addStretch(1);
+
+        aboutCard_ = new QFrame;
+        aboutCard_->setObjectName("aboutCard");
+        aboutCard_->setFixedWidth(420);
+        // A rounded window clips its corners, so the card's content keeps clear of them.
+        const int inset = aboutRounded_ ? 28 : 22;
+        auto* layout = new QVBoxLayout(aboutCard_);
+        layout->setContentsMargins(inset, inset, inset, inset - 6);
+        layout->setSpacing(10);
+        aboutLogo_ = new QLabel;
+        aboutLogo_->setAlignment(Qt::AlignCenter);
+        layout->addWidget(aboutLogo_);
         auto* version = new QLabel(QString("Version %1").arg(SLATE_VERSION));
         version->setAlignment(Qt::AlignCenter);
         version->setForegroundRole(QPalette::PlaceholderText);
@@ -1213,28 +1263,42 @@ private:
         about->setWordWrap(true);
         about->setOpenExternalLinks(true);
         about->setTextFormat(Qt::RichText);
-        about->setMinimumWidth(360);
         layout->addWidget(about);
         auto* buttons = new QHBoxLayout;
         auto* github = new QPushButton("GitHub");
-        github->setIcon(githubIcon(palette()));
         github->setToolTip("https://github.com/zakkyhidayat/Slate");
-        connect(github, &QPushButton::clicked, &dialog,
+        github->setIcon(githubIcon(palette()));
+        connect(github, &QPushButton::clicked, this,
                 [] { QDesktopServices::openUrl(QUrl("https://github.com/zakkyhidayat/Slate")); });
         auto* close = new QPushButton("Close");
         close->setDefault(true);
-        connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+        connect(close, &QPushButton::clicked, this, [this] { aboutOverlay_->hide(); });
         buttons->addWidget(github);
         buttons->addStretch(1);
         buttons->addWidget(close);
         layout->addLayout(buttons);
-        return dialogPtr;
+
+        column->addWidget(aboutCard_, 0, Qt::AlignCenter);
+        column->addStretch(1);
+        applyAboutTheme();
     }
 
+    // The card's colour, its corners and the logo follow the palette in use right now, and the corner radius the
+    // desktop uses for windows.
+    void applyAboutTheme() {
+        if (!aboutCard_) return;
+        aboutCard_->setStyleSheet(QString("#aboutCard { background: palette(window); border-radius: %1px; }")
+                                      .arg(aboutRounded_ ? 12 : 0));
+        aboutLogo_->setPixmap(logoPixmap(palette(), devicePixelRatioF(), 44));
+    }
+
+    // Shows the About overlay over the settings window; Close, or Escape, hides it.
     void showAbout() {
-        QDialog* dialog = buildAbout();
-        dialog->exec();
-        delete dialog;
+        if (!aboutOverlay_) return;
+        aboutOverlay_->setGeometry(rect());
+        aboutOverlay_->raise();
+        aboutOverlay_->show();
+        aboutOverlay_->setFocus();
     }
 
     // The one button: Start, Stop, or Restart when there are changes to apply to a running daemon. It is greyed out

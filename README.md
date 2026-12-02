@@ -225,7 +225,7 @@ settings from the computer.
   the explanation shows for eight seconds, then the screen goes fully black
   so an OLED panel is not left lit with the same text. Pen and touch still
   work. **Touch input** (same sheet) turns fingers off and leaves the pen.
-- **Several tablets** — `max_tablets` up to 4, each its own screen. Each is
+- **Several tablets** — one screen per EVDI device, as many as there are. Each is
   remembered by its serial in a `[tablets.<serial>]` block: its panel size, so
   the right display is built the moment it is plugged in, and optionally its
   own `fps`, `bitrate`, `quality` or `stream_scale`.

@@ -100,7 +100,8 @@ On the reference hardware: about 19–22 ms median end-to-end with H.264,
 15–18 ms with HEVC, over USB. The tablet's decoder is most of it.
 
 **Can I use two tablets?**
-Yes, `max_tablets` up to 4; each becomes its own screen. Verified with one
+Yes: one screen per EVDI device, so as many tablets as you have EVDI devices and
+USB ports (USB 3 or later is best for the bandwidth). Verified with one
 real tablet plus a loopback stand-in — reports with two real ones welcome.
 
 **How do I uninstall Slate completely?**
