@@ -46,6 +46,8 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QDateTime>
 #include <QToolButton>
 #include <QUrlQuery>
@@ -569,6 +571,7 @@ private:
     QPushButton* apply_ = nullptr;
     QLabel* toolWarning_ = nullptr;
     QLabel* logo_ = nullptr;
+    QToolButton* github_ = nullptr;
 
     static QLabel* hint(const QString& text) {
         auto* l = new QLabel(text);
@@ -869,6 +872,17 @@ private:
         logo_ = new QLabel;
         updateLogo();
         actions->addWidget(logo_);
+        // The repository, as a flat button with the GitHub mark in the text colour.
+        github_ = new QToolButton;
+        github_->setAutoRaise(true);
+        github_->setIconSize(QSize(18, 18));
+        github_->setToolTip("Slate on GitHub");
+        github_->setAccessibleName("Slate on GitHub");
+        github_->setCursor(Qt::PointingHandCursor);
+        connect(github_, &QToolButton::clicked, this,
+                [] { QDesktopServices::openUrl(QUrl("https://github.com/zakkyhidayat/Slate")); });
+        updateLogo();
+        actions->addWidget(github_);
         actions->addSpacing(8);
         message_->setWordWrap(false);
         actions->addWidget(message_);
@@ -960,6 +974,15 @@ private:
         QPixmap pixmap = source.scaledToHeight(qRound(height * ratio), Qt::SmoothTransformation);
         pixmap.setDevicePixelRatio(ratio);
         logo_->setPixmap(pixmap);
+        if (github_) {
+            // The mark is a white shape on transparent; it takes the text colour of the theme.
+            QImage mark(":/icons/github-mark.png");
+            QPainter tint(&mark);
+            tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+            tint.fillRect(mark.rect(), palette().text().color());
+            tint.end();
+            github_->setIcon(QIcon(QPixmap::fromImage(mark)));
+        }
     }
 
     void applyTraySettings() {
