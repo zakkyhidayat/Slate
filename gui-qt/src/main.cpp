@@ -858,14 +858,14 @@ private:
         root->addWidget(rule);
         auto* footer = new QWidget;
         auto* fv = new QVBoxLayout(footer);
-        fv->setContentsMargins(18, 12, 18, 14);
+        fv->setContentsMargins(14, 6, 14, 8);
         fv->setSpacing(4);
         message_ = hint("");
         message_->hide();
         // The program's logo and name on the left, then messages and the unsaved note. On the right: the tool
         // warning (only when something is missing), Apply, then the daemon's Start/Stop.
         auto* actions = new QHBoxLayout;
-        actions->setSpacing(10);
+        actions->setSpacing(8);
         // The logo and the name as one picture, in the version that suits the theme.
         logo_ = new QLabel;
         updateLogo();
