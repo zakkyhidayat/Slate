@@ -177,9 +177,9 @@ async fn outputs() -> Option<Vec<Output>> {
     ok.then(|| parse_outputs(&text))
 }
 
-/// Switch one of `names` on if it is connected but showing nothing, on the
-/// requested side of the other screens.
-pub async fn enable_output(names: &[String], position: crate::config::Position) {
+/// Switch one of `names` on if it is connected but showing nothing, to the
+/// right of the other screens.
+pub async fn enable_output(names: &[String]) {
     let targets = targets_for(names);
     for attempt in 0..15 {
         if attempt > 0 {
@@ -202,13 +202,7 @@ pub async fn enable_output(names: &[String], position: crate::config::Position) 
             v.sort_by_key(|o| key(&o.geometry.unwrap()));
             if largest { v.last().copied() } else { v.first().copied() }.map(|o| o.name.clone())
         };
-        use crate::config::Position::*;
-        let (flag, reference) = match position {
-            Right => ("--right-of", edge(|g| g.2 + g.0, true)),
-            Left => ("--left-of", edge(|g| g.2, false)),
-            Above => ("--above", edge(|g| g.3, false)),
-            Below => ("--below", edge(|g| g.3 + g.1, true)),
-        };
+        let (flag, reference) = ("--right-of", edge(|g| g.2 + g.0, true));
         let mut args = vec!["--output", mine.name.as_str(), "--auto"];
         if let Some(r) = reference.as_deref() {
             args.extend([flag, r]);

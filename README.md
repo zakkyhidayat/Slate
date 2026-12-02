@@ -140,7 +140,7 @@ settings from the computer.
   unchanged. With *Graphics tablet* on as well, nothing is streamed and the
   screen goes dark: the whole tablet is a touchpad, plus the pen on your own
   screen.
-- **Position** — `right` (default), `left`, `above`, `below` your real screens.
+- **Position** — set in KDE's display settings. The daemon no longer moves the tablet.
 - **Pen and mouse** — `pointer_handoff = false` (or the checkbox in the GUI)
   stops the pen from moving the desktop cursor: pen and touch drive the
   tablet's screen, the mouse stays where it was. On by default, which leaves
@@ -168,7 +168,7 @@ settings from the computer.
 - **Several tablets** — `max_tablets` up to 4, each its own screen. Each is
   remembered by its serial in a `[tablets.<serial>]` block: its panel size, so
   the right display is built the moment it is plugged in, and optionally its
-  own `fps`, `bitrate`, `quality`, `stream_scale` or `position`.
+  own `fps`, `bitrate`, `quality` or `stream_scale`.
 
 ## FAQ
 

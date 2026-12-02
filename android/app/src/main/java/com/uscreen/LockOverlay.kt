@@ -2,15 +2,22 @@ package com.uscreen
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Build
 import android.provider.Settings
-import android.view.Gravity
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.compose.ui.platform.ComposeView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /**
  * A full-screen cover drawn over every other app while the PC is locked.
@@ -20,12 +27,15 @@ import android.widget.TextView
  * front, swallows every touch and key, and its Unlock button brings UScreen
  * back to ask for the tablet's pattern or fingerprint. It needs the user's
  * "Display over other apps" permission.
+ *
+ * It shows the same [LockScreen] as the app does, so the two never differ.
  */
 object LockOverlay {
     /** Intent extra: open the app and go straight to the unlock prompt. */
     const val EXTRA_REQUEST_UNLOCK = "request_unlock"
 
-    private var view: LinearLayout? = null
+    private var view: ComposeView? = null
+    private var owner: OverlayOwner? = null
 
     fun canShow(context: Context): Boolean = Settings.canDrawOverlays(context)
 
@@ -33,35 +43,19 @@ object LockOverlay {
         if (view != null || !canShow(context)) return
         val app = context.applicationContext
 
-        val root = LinearLayout(app).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.BLACK)
-            // Clickable makes the cover take the touches instead of letting
-            // them fall through to the app beneath.
-            isClickable = true
-            setPadding(48, 48, 48, 48)
+        // A window outside any Activity has no lifecycle or saved state of
+        // its own, and Compose needs both: the owner supplies them.
+        val lifecycleOwner = OverlayOwner().also { it.start() }
+        val root = ComposeView(app).apply {
+            setViewTreeLifecycleOwner(lifecycleOwner)
+            setViewTreeSavedStateRegistryOwner(lifecycleOwner)
+            setViewTreeViewModelStoreOwner(lifecycleOwner)
+            setContent {
+                UScreenTheme {
+                    LockScreen(onUnlock = { openForUnlock(app) })
+                }
+            }
         }
-        val title = TextView(app).apply {
-            text = "UScreen is locked"
-            setTextColor(Color.WHITE)
-            textSize = 24f
-            gravity = Gravity.CENTER
-        }
-        val message = TextView(app).apply {
-            text = "The computer's screen is locked. Unlock to continue."
-            setTextColor(0xB3FFFFFF.toInt())
-            textSize = 16f
-            gravity = Gravity.CENTER
-            setPadding(0, 16, 0, 32)
-        }
-        val button = Button(app).apply {
-            text = "Unlock"
-            setOnClickListener { openForUnlock(app) }
-        }
-        root.addView(title)
-        root.addView(message)
-        root.addView(button)
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -78,11 +72,14 @@ object LockOverlay {
         )
         app.getSystemService(WindowManager::class.java).addView(root, params)
         view = root
+        owner = lifecycleOwner
     }
 
     fun hide(context: Context) {
         val v = view ?: return
         view = null
+        owner?.stop()
+        owner = null
         try {
             context.applicationContext.getSystemService(WindowManager::class.java).removeView(v)
         } catch (_: Exception) {
@@ -100,5 +97,27 @@ object LockOverlay {
                 )
                 .putExtra(EXTRA_REQUEST_UNLOCK, true)
         )
+    }
+}
+
+/** The lifecycle, saved state and view model the overlay's Compose content needs. */
+private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+    private val registry = LifecycleRegistry(this)
+    private val savedState = SavedStateRegistryController.create(this)
+    private val store = ViewModelStore()
+
+    override val lifecycle: Lifecycle get() = registry
+    override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
+    override val viewModelStore: ViewModelStore get() = store
+
+    fun start() {
+        savedState.performAttach()
+        savedState.performRestore(null)
+        registry.currentState = Lifecycle.State.RESUMED
+    }
+
+    fun stop() {
+        registry.currentState = Lifecycle.State.DESTROYED
+        store.clear()
     }
 }

@@ -258,7 +258,6 @@ async fn run_daemon(cli: Cli) -> Result<()> {
         width_mm: edid::DEFAULT_WIDTH_MM,
         height_mm: edid::DEFAULT_HEIGHT_MM,
         stream_scale,
-        position: config::Position::parse_or_default(&file_cfg.position),
         ten_bit: file_cfg.ten_bit,
         instance: 0,
         // With several tablets every helper is pinned to its own card; the
@@ -497,7 +496,6 @@ async fn run_daemon(cli: Cli) -> Result<()> {
             width_mm: edid::DEFAULT_WIDTH_MM,
             height_mm: edid::DEFAULT_HEIGHT_MM,
             stream_scale,
-            position: config::Position::parse_or_default(&file_cfg.position),
             ten_bit: file_cfg.ten_bit,
             instance: 0,
             card: None,

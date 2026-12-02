@@ -202,7 +202,7 @@ pub enum InputEvent {
         quality: Option<u32>,
         /// Integer downscale of the stream: 1 full, 2 half.
         stream_scale: Option<u32>,
-        /// "landscape", "inverted" or "auto", the same words as `display_rotation`.
+        /// "landscape", "portrait" or "auto", the same words as `display_rotation`.
         rotation: Option<String>,
     },
     /// The tablet asks for the virtual display at this size (one of its own modes).

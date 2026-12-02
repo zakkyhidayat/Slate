@@ -789,16 +789,6 @@ fn check_config(r: &mut Report, cfg: &FileConfig) {
     }
     r.line(
         Level::Ok,
-        "screen position",
-        match cfg.position.as_str() {
-            "left" => "left of the other screens",
-            "above" => "above the other screens",
-            "below" => "below the other screens",
-            _ => "right of the other screens",
-        },
-    );
-    r.line(
-        Level::Ok,
         "mode",
         if cfg.pen_only {
             "graphics tablet — no display is streamed (switchable from the tablet)"

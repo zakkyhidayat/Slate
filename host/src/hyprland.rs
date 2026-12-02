@@ -151,10 +151,10 @@ fn scale_for(w: u32, h: u32) -> u32 {
     }
 }
 
-/// Switch one of `names` on if Hyprland left it off, placed on the requested
-/// side of the other screens. Called on every pass of the capture loop, so it
-/// does nothing at all while the output is already on.
-pub async fn enable_output(names: &[String], position: crate::config::Position) {
+/// Switch one of `names` on if Hyprland left it off, placed to the right of
+/// the other screens. Called on every pass of the capture loop, so it does
+/// nothing at all while the output is already on.
+pub async fn enable_output(names: &[String]) {
     // The output shows up a moment after the helper connects, and Hyprland
     // may still be applying a rule of its own to it — so give it a second
     // before deciding it was left off.
@@ -175,12 +175,7 @@ pub async fn enable_output(names: &[String], position: crate::config::Position) 
             continue;
         }
 
-        let side = match position {
-            crate::config::Position::Right => "auto-right",
-            crate::config::Position::Left => "auto-left",
-            crate::config::Position::Above => "auto-up",
-            crate::config::Position::Below => "auto-down",
-        };
+        let side = "auto-right";
         let scale = mon.best_mode.map(|(w, h)| scale_for(w, h)).unwrap_or(1);
         info!("Hyprland left {} off — switching it on", mon.name);
         keyword("monitor", &format!("{},preferred,{},{}", mon.name, side, scale)).await;

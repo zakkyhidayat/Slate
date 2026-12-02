@@ -17,6 +17,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
@@ -30,6 +31,10 @@
 #include <QSaveFile>
 #include <QSignalBlocker>
 #include <QPainter>
+#include <QGuiApplication>
+#include <QMouseEvent>
+#include <QScreen>
+#include <cmath>
 #include <QPaintEvent>
 #include <QRadioButton>
 #include <QToolTip>
@@ -41,10 +46,12 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
+#include <QPointer>
 #include <QDateTime>
 #include <QToolButton>
 #include <QUrlQuery>
 #include <QVBoxLayout>
+#include <QVariantAnimation>
 #include <QVariantMap>
 #include <QVersionNumber>
 #include <QStyle>
@@ -157,8 +164,13 @@ QVariantMap loadConfig() {
         const QString key = line.left(eq).trimmed();
         if (!defaults.contains(key)) continue;
         const QVariant v = parseLiteral(line.mid(eq + 1));
-        // A value of the wrong type is ignored, as the daemon does.
-        if (v.typeId() == defaults[key].typeId()) cfg[key] = v;
+        // TOML writes 0 and 1 without a point, so a whole number is a fine double.
+        if (defaults[key].typeId() == QMetaType::Double && v.canConvert<double>()) {
+            cfg[key] = v.toDouble();
+        } else if (v.typeId() == defaults[key].typeId()) {
+            // A value of the wrong type is ignored, as the daemon does.
+            cfg[key] = v;
+        }
     }
     cfg["bitrate"] = qBound(kMinBitrate, cfg["bitrate"].toInt(), kMaxBitrate);
     cfg["fps"] = qBound(kMinFps, cfg["fps"].toInt(), kMaxFps);
@@ -349,15 +361,27 @@ void stopDaemon() {
 }
 
 
-const QStringList kEncoders = {"h264_nvenc", "hevc_nvenc", "h264_vaapi", "libx264", "libopenh264"};
+const QStringList kEncoders = {"h264_nvenc", "hevc_nvenc", "h264_vaapi", "hevc_vaapi", "libx264", "libopenh264"};
 
 QString encoderLabel(const QString& e) {
     if (e == "h264_nvenc") return "NVIDIA H.264 (NVENC)";
     if (e == "hevc_nvenc") return "NVIDIA HEVC (NVENC)";
     if (e == "h264_vaapi" || e == "vaapih264enc") return "Intel / AMD H.264 (VAAPI)";
+    if (e == "hevc_vaapi") return "Intel / AMD HEVC (VAAPI)";
     if (e == "libx264") return "CPU H.264 (libx264)";
     if (e == "libopenh264") return "CPU H.264 (OpenH264)";
     return e;
+}
+
+// One line on what each encoder is. It is the tooltip of its entry and of the hint beside the list.
+QString encoderNote(const QString& e) {
+    if (e == "h264_nvenc") return "NVIDIA graphics card. H.264 works on every tablet.";
+    if (e == "hevc_nvenc") return "NVIDIA graphics card. HEVC gives smaller streams at the same quality, and can do 10-bit.";
+    if (e == "h264_vaapi" || e == "vaapih264enc") return "Intel or AMD graphics. H.264 works on every tablet.";
+    if (e == "hevc_vaapi") return "Intel or AMD graphics. HEVC gives smaller streams at the same quality, and can do 10-bit.";
+    if (e == "libx264") return "Processor only, no graphics card needed. Uses much more processor time.";
+    if (e == "libopenh264") return "Processor only, no graphics card needed. A fallback when no other encoder works.";
+    return QString();
 }
 
 // The environment the daemon runs in (its systemd unit), so a probe sees the
@@ -370,31 +394,6 @@ QProcessEnvironment daemonEnvironment() {
         if (eq > 0) env.insert(pair.left(eq), pair.mid(eq + 1));
     }
     return env;
-}
-
-struct CheckRow {
-    QLabel* icon;
-    QLabel* text;
-    QWidget* widget;
-};
-
-CheckRow makeCheckRow() {
-    auto* w = new QFrame;
-    w->setFrameShape(QFrame::StyledPanel);
-    auto* h = new QHBoxLayout(w);
-    h->setContentsMargins(10, 6, 10, 6);
-    auto* icon = new QLabel;
-    auto* text = new QLabel;
-    text->setWordWrap(true);
-    h->addWidget(icon);
-    h->addWidget(text, 1);
-    return {icon, text, w};
-}
-
-void setCheck(const CheckRow& row, bool ok, const QString& text, const QString& reason) {
-    row.icon->setPixmap(QIcon::fromTheme(ok ? "dialog-ok-apply" : "dialog-warning").pixmap(16, 16));
-    row.text->setText(text);
-    row.widget->setToolTip(reason);
 }
 
 // Runs the daemon's own encoder probe. `done` gets the verdict and the reason.
@@ -429,15 +428,13 @@ QImage embeddedIcon(const char* name) {
 
 // The tray icon for a style. System uses the themed symbolic icon, which the
 // desktop recolours to match its panel; the others are fixed pictures.
-QIcon trayIconFor(const QString& style, bool pen) {
+QIcon trayIconFor(const QString& style) {
     auto picture = [](const char* name) { return QIcon(QPixmap::fromImage(embeddedIcon(name))); };
-    if (style == "dark") return picture(pen ? "uscreen-pen-mono-dark-64.rgba" : "uscreen-mono-dark-64.rgba");
-    if (style == "light") return picture(pen ? "uscreen-pen-mono-light-64.rgba" : "uscreen-mono-light-64.rgba");
-    if (style == "original") {
-        return QIcon::fromTheme(pen ? "uscreen-pen" : "uscreen", picture(pen ? "uscreen-pen-64.rgba" : "uscreen-64.rgba"));
-    }
-    const QIcon themed = QIcon::fromTheme(pen ? "uscreen-pen-symbolic" : "uscreen-symbolic");
-    return themed.isNull() ? picture(pen ? "uscreen-pen-mono-dark-64.rgba" : "uscreen-mono-dark-64.rgba") : themed;
+    if (style == "dark") return picture("uscreen-mono-dark-64.rgba");
+    if (style == "light") return picture("uscreen-mono-light-64.rgba");
+    if (style == "original") return QIcon::fromTheme("uscreen", picture("uscreen-64.rgba"));
+    const QIcon themed = QIcon::fromTheme("uscreen-symbolic");
+    return themed.isNull() ? picture("uscreen-mono-dark-64.rgba") : themed;
 }
 
 // The program's icon: the installed theme icon, or the built-in picture.
@@ -470,63 +467,259 @@ QSettings uiSettings() { return QSettings(QStringLiteral("uscreen"), QStringLite
 
 // ----- window -----
 
-// Where UScreen sits: a desktop icon in the middle, with a radio button on each
-// side for the place UScreen goes: above, below, left or right.
-class PositionPicker : public QWidget {
+// One enabled screen as KScreen reports it: its own pixel size, its scale, and whether it is the built-in panel.
+struct ScreenGeometry {
+    QString name;      // the output's name, such as eDP-1
+    QSizeF size;
+    double scale = 0;  // 0 when unknown
+    QSizeF mm;         // the physical size, empty when unknown
+    QPointF pos;       // where KDE has the screen, in logical pixels
+    bool panel = false;
+
+    // The screen's size on the desktop, in logical pixels.
+    QSizeF logicalSize() const {
+        const double s = scale > 0 ? scale : 1.0;
+        return QSizeF(size.width() / s, size.height() / s);
+    }
+
+    // The part of the desktop the screen covers, in logical pixels.
+    QRectF logicalRect() const { return QRectF(pos, logicalSize()); }
+
+    // The screen's real size in millimetres. Without KScreen's figure, its logical size at 96 dpi.
+    QSizeF physicalMM() const {
+        if (!mm.isEmpty()) return mm;
+        const QSizeF logical = logicalSize();
+        return QSizeF(logical.width() / 96 * 25.4, logical.height() / 96 * 25.4);
+    }
+};
+
+// The enabled screens, from kscreen-doctor's JSON. The built-in panel is the eDP, LVDS or DSI output.
+QList<ScreenGeometry> parseScreens(const QByteArray& json) {
+    QList<ScreenGeometry> screens;
+    const QJsonArray outputs = QJsonDocument::fromJson(json).object().value("outputs").toArray();
+    for (const QJsonValue& value : outputs) {
+        const QJsonObject output = value.toObject();
+        const QString name = output.value("name").toString();
+        const QJsonObject size = output.value("size").toObject();
+        if (!output.value("enabled").toBool() || size.value("width").toInt() <= 0) continue;
+        ScreenGeometry screen;
+        screen.size = QSizeF(size.value("width").toInt(), size.value("height").toInt());
+        screen.scale = output.value("scale").toDouble(0);
+        const QJsonObject mm = output.value("sizeMM").toObject();
+        screen.mm = QSizeF(mm.value("width").toInt(), mm.value("height").toInt());
+        screen.name = name;
+        const QJsonObject where = output.value("pos").toObject();
+        screen.pos = QPointF(where.value("x").toDouble(), where.value("y").toDouble());
+        screen.panel = name.startsWith("eDP") || name.startsWith("LVDS") || name.startsWith("DSI");
+        screens << screen;
+    }
+    return screens;
+}
+
+// The scale that suits a screen's density, in percent: its dpi over 96, in steps of 25%. 0 when unknown.
+int recommendedPercent(const QSizeF& pixels, const QSizeF& mm) {
+    if (mm.width() <= 0 || pixels.width() <= 0) return 0;
+    const double dpi = pixels.width() / (mm.width() / 25.4);
+    return std::max(100, qRound(dpi / 96.0 * 4) * 25);
+}
+
+// The name KDE shows for the tablet: its EDID maker and model.
+const char* const kTabletName = "USC UScreen";
+
+// The three facts a screen is known by: its diagonal in inches, its resolution and its scale.
+QString screenInfo(const ScreenGeometry& screen) {
+    const QSizeF mm = screen.physicalMM();
+    const double inches = std::hypot(mm.width(), mm.height()) / 25.4;
+    const int percent = screen.scale > 0 ? qRound(screen.scale * 100) : 100;
+    return QString::fromUtf8("%1″ · %2 × %3 · %4%")
+        .arg(inches, 0, 'f', 1)
+        .arg(qRound(screen.size.width()))
+        .arg(qRound(screen.size.height()))
+        .arg(percent);
+}
+
+// Where each enabled screen sits now, as KDE has placed it, each at its real size. Read only: moving screens is
+// KDE's job, so this shows the result and nothing else. It is read again when the settings open or change.
+class ScreenPreview : public QWidget {
     Q_OBJECT
 
 public:
-    explicit PositionPicker(QWidget* parent = nullptr) : QWidget(parent) {
-        auto* grid = new QGridLayout(this);
-        grid->setContentsMargins(0, 0, 0, 0);
-        grid->setHorizontalSpacing(10);
-        grid->setVerticalSpacing(6);
-
-        auto* desktop = new QLabel;
-        desktop->setPixmap(QIcon::fromTheme("video-display", QIcon::fromTheme("computer")).pixmap(48, 48));
-        desktop->setAlignment(Qt::AlignCenter);
-        grid->addWidget(desktop, 1, 1);
-
-        grid->addWidget(makeRadio("Above", "above", "UScreen goes above the other screens."), 0, 1, Qt::AlignHCenter);
-        grid->addWidget(makeRadio("Left", "left", "UScreen goes left of the other screens."), 1, 0, Qt::AlignRight | Qt::AlignVCenter);
-        grid->addWidget(makeRadio("Right", "right", "UScreen goes right of the other screens."), 1, 2, Qt::AlignLeft | Qt::AlignVCenter);
-        grid->addWidget(makeRadio("Below", "below", "UScreen goes below the other screens."), 2, 1, Qt::AlignHCenter);
-        grid->setColumnStretch(0, 1);
-        grid->setColumnStretch(1, 0);
-        grid->setColumnStretch(2, 1);
-        grid->setRowStretch(1, 1);
-        setPlacement("right");
+    explicit ScreenPreview(QWidget* parent = nullptr) : QWidget(parent) {
+        setMinimumWidth(200);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setFixedHeight(kHeight);
+        setToolTip("Where the screens sit in KDE's display settings. Change them there.");
+        refresh(QSize());
     }
 
-    QString placement() const { return placement_; }
+    // Reads the screens again, in the background, so the window never waits on kscreen-doctor. The tablet is the
+    // screen whose size is the tablet's pixel size. A request that comes during a read is run when that read ends.
+    void refresh(const QSize& tablet) {
+        tabletPixels_ = tablet;
+        if (probe_) {
+            again_ = true;
+            return;
+        }
+        QProcess* run = new QProcess(this);
+        probe_ = run;
+        // A failed start can be followed by finished, so the first of the two ends the read and the second is ignored.
+        auto done = [this](QProcess* ended, const QByteArray& json) {
+            if (probe_ != ended) return;
+            probe_ = nullptr;
+            screens_ = parseScreens(json);
+            ended->deleteLater();
+            update();
+            if (again_) {
+                again_ = false;
+                refresh(tabletPixels_);
+            }
+        };
+        connect(run, &QProcess::finished, this, [run, done](int, QProcess::ExitStatus) {
+            done(run, run->readAllStandardOutput());
+        });
+        connect(run, &QProcess::errorOccurred, this, [run, done](QProcess::ProcessError) {
+            done(run, QByteArray());
+        });
+        run->start("kscreen-doctor", {"-j"});
+        // A hung kscreen-doctor is stopped after 3 s, which ends the read through the finished signal.
+        QPointer<QProcess> guard(run);
+        QTimer::singleShot(3000, this, [guard] {
+            if (guard && guard->state() != QProcess::NotRunning) guard->kill();
+        });
+    }
 
-    // Shows the given place without announcing it as a user choice.
-    void setPlacement(const QString& placement) {
-        placement_ = placement;
-        for (QRadioButton* button : buttons_) {
-            const QSignalBlocker blocker(button);
-            button->setChecked(button->property("placement").toString() == placement);
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(palette().alternateBase());
+        painter.drawRect(rect());
+
+        if (screens_.isEmpty()) {
+            painter.setPen(palette().placeholderText().color());
+            painter.drawText(rect(), Qt::AlignCenter, "No screens found.");
+            return;
+        }
+
+        // Each screen at its real size, in millimetres. KDE's places are logical pixels, so they become millimetres
+        // with the built-in screen's density, the desktop's own reference. Two screens that touch in logical pixels
+        // can differ in density, so the converted places may leave a gap between them. A screen that touches a placed
+        // one is set flush against that edge instead, and its offset along the edge is taken in its own density.
+        const double lpm = logicalPerMM();
+        QList<QRectF> real;
+        QRectF bounds;
+        for (int i = 0; i < screens_.size(); ++i) {
+            const ScreenGeometry& screen = screens_[i];
+            QRectF r(screen.pos / lpm, screen.physicalMM());
+            const QRectF logical = screen.logicalRect();
+            for (int j = 0; j < i; ++j) {
+                const ScreenGeometry& other = screens_[j];
+                const QRectF otherLogical = other.logicalRect();
+                const QRectF& p = real[j];
+                const double otherMM = other.physicalMM().width() / std::max(1.0, otherLogical.width());
+                bool horizontal = false;
+                if (std::abs(logical.right() - otherLogical.left()) < 1) {
+                    r.moveLeft(p.left() - r.width());
+                    horizontal = true;
+                } else if (std::abs(logical.left() - otherLogical.right()) < 1) {
+                    r.moveLeft(p.right());
+                    horizontal = true;
+                } else if (std::abs(logical.bottom() - otherLogical.top()) < 1) {
+                    r.moveTop(p.top() - r.height());
+                } else if (std::abs(logical.top() - otherLogical.bottom()) < 1) {
+                    r.moveTop(p.bottom());
+                } else {
+                    continue;
+                }
+                // Along the shared edge, the offset is measured in the other screen's density.
+                if (horizontal) {
+                    r.moveTop(p.top() + (logical.top() - otherLogical.top()) * otherMM);
+                } else {
+                    r.moveLeft(p.left() + (logical.left() - otherLogical.left()) * otherMM);
+                }
+                break;
+            }
+            real << r;
+            bounds = bounds.isNull() ? r : bounds.united(r);
+        }
+
+        // All of them fitted to the widget and centred.
+        // Edge to edge sideways, so the screens can use the full width; a small margin above and below.
+        const QRectF area = rect().adjusted(0, 8, 0, -8);
+        const double fit = std::min(area.width() / std::max(1.0, bounds.width()),
+                                    area.height() / std::max(1.0, bounds.height()));
+        const QPointF origin = area.center() - fit * bounds.center();
+
+        for (int i = 0; i < screens_.size(); ++i) {
+            const ScreenGeometry& screen = screens_[i];
+            const QRectF r(origin + fit * real[i].topLeft(), fit * real[i].size());
+            const bool tablet = !screen.panel && tabletPixels_.isValid() && screen.size == QSizeF(tabletPixels_);
+            const QString name = screen.panel ? "Built-in Screen" : tablet ? kTabletName : screen.name;
+            drawMonitor(painter, r, tablet, screen.panel ? 1 : 2, name, screenInfo(screen));
         }
     }
 
-signals:
-    void placementChanged(const QString& placement);
-
 private:
-    QList<QRadioButton*> buttons_;
-    QString placement_ = "right";
+    static constexpr int kHeight = 120;
 
-    QRadioButton* makeRadio(const QString& text, const QString& value, const QString& tip) {
-        auto* button = new QRadioButton(text);
-        button->setProperty("placement", value);
-        button->setToolTip(tip);
-        buttons_ << button;
-        connect(button, &QRadioButton::toggled, this, [this, value](bool on) {
-            if (!on || value == placement_) return;
-            placement_ = value;
-            emit placementChanged(value);
-        });
-        return button;
+    QList<ScreenGeometry> screens_;
+    QSize tabletPixels_;
+    QProcess* probe_ = nullptr;  // the read in progress, if any
+    bool again_ = false;         // a refresh came in during a read
+
+    // Logical pixels per millimetre on the built-in screen; 96 dpi when there is no built-in screen.
+    double logicalPerMM() const {
+        for (const ScreenGeometry& screen : screens_) {
+            if (screen.panel) return screen.logicalSize().width() / screen.physicalMM().width();
+        }
+        return 96.0 / 25.4;
+    }
+
+    // One monitor: a tinted face (the tablet is blue), a coloured bar along the bottom, a numbered badge, its name,
+    // and its info line.
+    void drawMonitor(QPainter& p, const QRectF& r, bool selected, int number, const QString& name,
+                     const QString& info) const {
+        const QPalette pal = palette();
+        const QColor accent = QColor("#3daee9");
+        QColor face = selected ? accent : pal.base().color();
+        if (selected) face.setAlpha(45);
+        p.setPen(QPen(selected ? accent : pal.mid().color(), selected ? 1.5 : 1));
+        p.setBrush(face);
+        p.drawRect(r);
+
+        p.setPen(Qt::NoPen);
+        p.setBrush(selected ? accent : QColor("#7f8c8d"));
+        p.drawRect(QRectF(r.left() + 1, r.bottom() - 5, r.width() - 2, 4));
+
+        const QRectF badge(r.left() + 7, r.top() + 7, 20, 20);
+        p.setBrush(number == 1 ? QColor("#3daee9") : QColor("#8e44ad"));
+        p.drawEllipse(badge);
+        QFont bold = p.font();
+        bold.setBold(true);
+        p.setFont(bold);
+        p.setPen(Qt::white);
+        p.drawText(badge, Qt::AlignCenter, QString::number(number));
+
+        // The name and the info line, centred. When the info does not fit the box it breaks at its separators,
+        // so a narrow screen shows size, resolution and scale on their own lines instead of cutting them off.
+        p.setPen(pal.text().color());
+        QFont plain = p.font();
+        plain.setBold(false);
+        const QFontMetrics plainMetrics(plain);
+        const QStringList lines = plainMetrics.horizontalAdvance(info) <= r.width() - 8 ? QStringList{info}
+                                                                                       : info.split(" · ");
+        const double lineHeight = 16;
+        const double total = 18 + lineHeight * lines.size();
+        double y = r.center().y() - total / 2;
+        p.drawText(QRectF(r.left() + 4, y, r.width() - 8, 18), Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap,
+                   name);
+        p.setFont(plain);
+        y += 18;
+        for (const QString& line : lines) {
+            p.drawText(QRectF(r.left() + 4, y, r.width() - 8, lineHeight), Qt::AlignHCenter | Qt::AlignVCenter, line);
+            y += lineHeight;
+        }
     }
 };
 
@@ -541,7 +734,7 @@ class SettingsWindow : public QWidget {
 
 public:
     SettingsWindow() {
-        setWindowTitle("UScreen");
+        setWindowTitle("Slate");
         // The window is sized for its content; it does not maximize.
         setWindowFlag(Qt::WindowMaximizeButtonHint, false);
         setWindowIcon(appIcon());
@@ -552,6 +745,14 @@ public:
         cfg_ = loadConfig();
         saved_ = cfg_;
         buildUi();
+        // Graphics-tablet mode has no control any more, so a pen_only left in the file would hold the daemon in it
+        // with nothing here to change that. Clear it on disk.
+        if (cfg_["pen_only"].toBool()) {
+            cfg_["pen_only"] = false;
+            saved_["pen_only"] = false;
+            QString err;
+            if (!saveConfig(saved_, &err)) setMessage(err);
+        }
         setupTray();
         findRecommendedEncoder();
         syncWidgets();
@@ -572,28 +773,19 @@ private:
     QTimer* pollTimer_ = nullptr;
 
     // Step 1: setup checklist.
-    CheckRow checkFfmpeg_, checkAdb_, checkEvdi_, checkTablet_;
     QPushButton* setupButton_ = nullptr;
     // Header and messages.
     QLabel* message_ = nullptr;
     // Step 2: mode.
-    QToolButton* radioSecond_ = nullptr;
-    QToolButton* radioPen_ = nullptr;
     // Step 3: connection.
     QSpinBox* tablets_ = nullptr;
     // Step 4: screen.
-    PositionPicker* position_ = nullptr;
-    QLabel* displayNote_ = nullptr;
+    ScreenPreview* position_ = nullptr;
     // Step 5: video.
     QComboBox* encoder_ = nullptr;
-    QPushButton* testButton_ = nullptr;
     QToolButton* encoderHint_ = nullptr;
-    QLabel* testResult_ = nullptr;
-    QPushButton* useRecommended_ = nullptr;
-    QLabel* penNote_ = nullptr;
     QCheckBox* tenBit_ = nullptr;
     // Step 6: start and behaviour.
-    QLabel* daemonLabel_ = nullptr;
     QPushButton* startStop_ = nullptr;
     QCheckBox* autostart_ = nullptr;
     QCheckBox* autoLaunch_ = nullptr;
@@ -603,13 +795,7 @@ private:
     QSystemTrayIcon* trayIcon_ = nullptr;
     QMenu* trayMenu_ = nullptr;
     QAction* trayStart_ = nullptr;
-    QAction* trayPen_ = nullptr;
-    QCheckBox* showTray_ = nullptr;
-    QCheckBox* closeToTray_ = nullptr;
-    QToolButton* closeHint_ = nullptr;
     // Advanced.
-    QSlider* bitrate_ = nullptr;
-    QSpinBox* bitrateValue_ = nullptr;
     QFormLayout* videoForm_ = nullptr;
     QCheckBox* token_ = nullptr;
     // Responsive layout: sections in order, placed in one or two columns.
@@ -625,10 +811,9 @@ private:
     QFrame* headerRule_ = nullptr;
     QList<QFrame*> sectionRules_;
     // Groups that only apply when streaming (not in graphics-tablet mode).
-    QList<QWidget*> streamOnly_;
     // Footer and toggles.
     QPushButton* apply_ = nullptr;
-    QPushButton* reset_ = nullptr;
+    QLabel* toolWarning_ = nullptr;
 
     static QLabel* hint(const QString& text) {
         auto* l = new QLabel(text);
@@ -720,7 +905,7 @@ private:
         form->setHorizontalSpacing(14);
     }
 
-    QGroupBox* section(const QString& title, QFormLayout*& form) {
+    QGroupBox* section(QFormLayout*& form) {
         auto* box = flatSection();
         form = new QFormLayout(box);
         styleForm(form);
@@ -735,7 +920,7 @@ private:
         root->setSpacing(6);
 
         // Everything above the footer scrolls, so a short window squeezes
-        // nothing; Apply and Reset stay in view.
+        // nothing; Apply and Start stay in view.
         auto* scroll = new QScrollArea;
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
@@ -747,36 +932,12 @@ private:
         content->setAutoFillBackground(true);
         scroll->viewport()->setAutoFillBackground(true);
         applyThemeColours();
-        // Like KDE's pages: the form has a natural width and stays left-aligned
-        // instead of stretching across the whole window.
-        content->setMaximumWidth(620);
+        // The window has a fixed width, so the content fills it and the screen preview reaches both edges.
         scroll->setWidget(content);
         auto* body = new QVBoxLayout(content);
-        body->setContentsMargins(10, 8, 10, 8);
+        // No side margin here: each section pads itself, so the screen preview can run edge to edge.
+        body->setContentsMargins(0, 8, 0, 8);
         body->setSpacing(6);
-
-        // Title row.
-        auto* head = new QHBoxLayout;
-        head->setContentsMargins(10, 0, 10, 0);
-        auto* icon = new QLabel;
-        icon->setPixmap(appIcon().pixmap(40, 40));
-        icon->setAlignment(Qt::AlignTop);
-        head->addWidget(icon);
-        auto* titles = new QVBoxLayout;
-        auto* title = new QLabel("<b>UScreen</b>");
-        QFont tf = title->font();
-        tf.setPointSizeF(tf.pointSizeF() * 1.25);
-        title->setFont(tf);
-        auto* titleRow = new QHBoxLayout;
-        titleRow->addWidget(title);
-        titleRow->addStretch(1);
-        titles->addLayout(titleRow);
-        auto* subtitle = new QLabel("USB second display for your tablet");
-        subtitle->setForegroundRole(QPalette::Text);
-        titles->addWidget(subtitle);
-        titles->setSpacing(0);
-        head->addLayout(titles, 1);
-        root->addLayout(head);
 
         auto* columns = new QWidget;
         auto* hb = new QHBoxLayout(columns);
@@ -793,19 +954,12 @@ private:
 
         // ----- Checklist: what must be in place before streaming -----
         setupDetails_ = new QWidget;
-        // The four checks in one row, under the title.
+        // Only the virtual-display setup action lives here, and only while it is needed. The state of every
+        // requirement is on the Start button.
         auto* detailsV = new QHBoxLayout(setupDetails_);
         detailsV->setContentsMargins(10, 0, 10, 0);
         detailsV->setSpacing(8);
-        checkFfmpeg_ = makeCheckRow();
-        checkAdb_ = makeCheckRow();
-        checkEvdi_ = makeCheckRow();
-        checkTablet_ = makeCheckRow();
-        // Equal stretch: the four checks split the row into four equal boxes.
-        detailsV->addWidget(checkFfmpeg_.widget, 1);
-        detailsV->addWidget(checkAdb_.widget, 1);
-        detailsV->addWidget(checkEvdi_.widget, 1);
-        detailsV->addWidget(checkTablet_.widget, 1);
+        detailsV->addStretch(1);
         setupButton_ = new QPushButton("Set up virtual display…");
         setupButton_->setIcon(QIcon::fromTheme("system-run"));
         detailsV->addWidget(setupButton_);
@@ -821,55 +975,10 @@ private:
         root->addWidget(scroll, 1);
         body->addWidget(columns);
 
-        // ----- Mode: the choice that shapes everything below -----
-        // Mode: two large cards side by side, each with its icon centred above
-        // its name and a short description.
-        auto* modeBox = flatSection();
-        auto* modeV = new QVBoxLayout(modeBox);
-        auto* modeRow = new QHBoxLayout;
-        // One ⓘ for both cards, at the right edge above them.
-        auto* modeInfo = new QHBoxLayout;
-        modeInfo->addStretch(1);
-        modeInfo->addWidget(infoButton(
-            "Second screen: streams this desktop to the tablet as an extra screen.\n"
-            "Graphics tablet: the pen drives this screen. Nothing is streamed, so there is no display delay."));
-        modeV->addLayout(modeInfo);
-        modeV->addLayout(modeRow);
-        // Always two lines tall, so the controls below never move when the mode changes.
-        // The note shares the row of the ⓘ, so it takes no extra space.
-        penNote_ = hint("");
-        penNote_->setWordWrap(false);
-        modeInfo->insertWidget(0, penNote_);
-        auto makeCard = [&](const QString& title, const QString& iconName, const QString& fallback,
-                            const QString& description) {
-            auto* column = new QVBoxLayout;
-            auto* card = new QToolButton;
-            card->setCheckable(true);
-            card->setAutoExclusive(true);
-            card->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-            card->setIcon(QIcon::fromTheme(iconName, QIcon::fromTheme(fallback)));
-            card->setIconSize(QSize(48, 48));
-            card->setAccessibleName(title);
-            card->setText(title);
-            card->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-            card->setMinimumHeight(88);
-            column->addWidget(card);
-            modeRow->addLayout(column, 1);
-            return card;
-        };
-        radioSecond_ = makeCard("Second screen", "video-display", "computer",
-                                "Streams this desktop to the tablet as an extra screen.");
-        radioPen_ = makeCard("Graphics tablet", "input-tablet", "tablet",
-                             "The pen drives this screen. Nothing is streamed, so there is no display delay.");
-        connect(radioPen_, &QToolButton::toggled, this, [this](bool on) {
-            cfg_["pen_only"] = on;
-            updateDirty();
-        });
-        sections_ << modeBox;
 
         // ----- Tablets -----
         QFormLayout* conn;
-        auto* connBox = section("Tablets", conn);
+        auto* connBox = section(conn);
         tablets_ = new QSpinBox;
         tablets_->setRange(1, 4);
         tablets_->setFixedWidth(kFieldWidth);
@@ -877,87 +986,64 @@ private:
             cfg_["max_tablets"] = v;
             updateDirty();
         });
-        conn->addRow(fieldLabel("Tablets at once:"), row(tablets_, infoButton(
+        conn->addRow(fieldLabel("Android device(s) at once:"), row(tablets_, infoButton(
                          "Each tablet becomes its own screen. More than one needs that many EVDI devices "
                          "(see uscreen doctor).")));
         sections_ << connBox;
 
         // ----- Screen (streaming only) -----
         QFormLayout* screen;
-        auto* screenBox = section("Screen", screen);
-        position_ = new PositionPicker;
-        connect(position_, &PositionPicker::placementChanged, this, [this](const QString& p) {
-            cfg_["position"] = p;
-            updateDirty();
-        });
-        auto* positionTitle = new QLabel("Tablet Position");
-        positionTitle->setAlignment(Qt::AlignCenter);
-        auto* positionRow = new QHBoxLayout;
-        positionRow->addStretch(1);
-        positionRow->addWidget(position_);
-        positionRow->addStretch(1);
-        screen->addRow(positionTitle);
-        screen->addRow(positionRow);
+        auto* screenBox = section(screen);
+        position_ = new ScreenPreview;
+        // The preview spans the section's width, as KDE's panel does.
+        screen->addRow(position_);
 
-        // The tablet sets the resolution, refresh rate and rotation. The PC side shows what it last
-        // set, and KDE's own display settings handle the rest (position, scale, and so on).
-        displayNote_ = new QLabel;
-        displayNote_->setWordWrap(true);
-        displayNote_->setMinimumWidth(kFieldWidth);
-        auto* displayButton = new QPushButton("Open display settings…");
+        // KDE's display settings, where the screens are placed and scaled.
+        auto* displayButton = new QPushButton("Display Configuration");
         displayButton->setToolTip("Opens KDE's display settings, where the virtual screen can be scaled and placed.");
         connect(displayButton, &QPushButton::clicked, this, &SettingsWindow::openDisplaySettings);
-        screen->addRow(fieldLabel("Display:"), displayNote_);
-        screen->addRow(fieldLabel(""), row(displayButton));
+        // This section has no side padding, so its label is widened by the padding the others have: the colons line up.
+        auto* moreLabel = fieldLabel("More settings:");
+        moreLabel->setFixedWidth(kLabelWidth + 18);
+        screen->addRow(moreLabel, row(displayButton));
+
         sections_ << screenBox;
-        streamOnly_ << screenBox;
+        // The screens come first, then how many devices at once.
+        sections_.removeOne(screenBox);
+        sections_.insert(sections_.indexOf(connBox), screenBox);
 
         // ----- Video (streaming only) -----
         QFormLayout* video;
-        auto* videoBox = section("Video", video);
+        auto* videoBox = section(video);
         videoForm_ = video;
         encoder_ = new QComboBox;
         encoder_->setFixedWidth(kFieldWidth);
         for (const QString& e : kEncoders) {
             encoder_->addItem(encoderLabel(e), e);
+            encoder_->setItemData(encoder_->count() - 1, encoderNote(e), Qt::ToolTipRole);
         }
         connect(encoder_, &QComboBox::currentIndexChanged, this, [this](int) {
             cfg_["encoder"] = encoder_->currentData().toString();
-            testResult_->clear();
             updateDirty();
         });
-        testButton_ = new QPushButton("Test");
-        testButton_->setToolTip("Checks that ffmpeg can encode with this encoder on this machine.");
-        testResult_ = new QLabel;
-        useRecommended_ = new QPushButton("Use recommended");
-        useRecommended_->setVisible(false);
-        connect(useRecommended_, &QPushButton::clicked, this, [this] {
-            if (recommended_.isEmpty()) return;
-            const int i = encoder_->findData(recommended_);
-            if (i >= 0) encoder_->setCurrentIndex(i);
-        });
-        connect(testButton_, &QPushButton::clicked, this, &SettingsWindow::testEncoder);
         encoderHint_ = infoButton("");
         video->addRow(fieldLabel("Encoder:"), row(encoder_, encoderHint_));
-        video->addRow(fieldLabel(""), row(testButton_, testResult_));
-        video->addRow(fieldLabel(""), row(useRecommended_));
 
         tenBit_ = new QCheckBox("10-bit (HEVC Main10)");
         connect(tenBit_, &QCheckBox::toggled, this, [this](bool on) { cfg_["ten_bit"] = on; updateDirty(); });
         video->addRow(fieldLabel("Colour depth:"), tenBit_);
         sections_ << videoBox;
-        streamOnly_ << videoBox;
 
         // ----- Start -----
         QFormLayout* start;
-        auto* startBox = section("Start", start);
-        daemonLabel_ = new QLabel;
+        auto* startBox = section(start);
         startStop_ = new QPushButton;
         connect(startStop_, &QPushButton::clicked, this, &SettingsWindow::toggleDaemon);
         // Wide enough for the longer label, so the button keeps its size when it switches.
         {
             const QFontMetrics fm(startStop_->font());
-            const int text = std::max(fm.horizontalAdvance("Start streaming"), fm.horizontalAdvance("Stop streaming"));
+            const int text = std::max({fm.horizontalAdvance("Start streaming"), fm.horizontalAdvance("Stop streaming"),
+                                       fm.horizontalAdvance("Waiting for connection"), fm.horizontalAdvance("Tools missing")});
             startStop_->setMinimumWidth(text + 48);
         }
         autoLaunch_ = new QCheckBox("Open app on the tablet");
@@ -985,64 +1071,26 @@ private:
 
         // ----- Appearance -----
         QFormLayout* look;
-        auto* lookBox = section("Appearance", look);
+        auto* lookBox = section(look);
         trayStyle_ = new QComboBox;
         trayStyle_->setFixedWidth(kFieldWidth);
         trayStyle_->addItem("Match the desktop", "system");
         trayStyle_->addItem("Dark monochrome (light panels)", "dark");
         trayStyle_->addItem("Light monochrome (dark panels)", "light");
         trayStyle_->addItem("Original colour logo", "original");
+        trayStyle_->addItem("No tray icon", "none");
+        if (!QSystemTrayIcon::isSystemTrayAvailable()) {
+            trayStyle_->setToolTip("This desktop has no system tray.");
+        }
         // The tray icon is saved on its own, at once: it does not wait for
         // Apply, is not checked by the encoder probe, and does not restart the
         // daemon. Other unsaved edits stay unsaved.
         connect(trayStyle_, &QComboBox::currentIndexChanged, this, [this](int) { saveTrayIcon(); });
-        look->addRow(fieldLabel("Tray icon:"), row(trayStyle_, infoButton("Applies at once.")));
-        showTray_ = new QCheckBox("Show tray icon");
-        closeToTray_ = new QCheckBox("Close window to tray");
-        closeHint_ = infoButton("");
-        if (!QSystemTrayIcon::isSystemTrayAvailable()) {
-            showTray_->setEnabled(false);
-            showTray_->setToolTip("This desktop has no system tray.");
-        }
-        showTray_->setChecked(uiSettings().value("tray/show", true).toBool());
-        closeToTray_->setChecked(uiSettings().value("tray/closeToWindow", false).toBool());
-        connect(showTray_, &QCheckBox::toggled, this, [this](bool on) {
-            uiSettings().setValue("tray/show", on);
-            applyTraySettings();
-        });
-        connect(closeToTray_, &QCheckBox::toggled, this, [this](bool on) {
-            uiSettings().setValue("tray/closeToWindow", on);
-            setMessage(on ? "Closing the window now keeps UScreen in the tray."
-                          : "Closing the window now quits UScreen.");
-            applyTraySettings();
-        });
-        look->addRow(fieldLabel(""), showTray_);
-        look->addRow(fieldLabel(""), row(closeToTray_, closeHint_));
+        look->addRow(fieldLabel("Tray icon:"), row(trayStyle_, infoButton(
+            "Applies at once. Closing the window keeps Slate running in the tray; quit from the tray menu. "
+            "With no tray icon, closing the window quits Slate.")));
         sections_ << lookBox;
 
-        bitrate_ = new QSlider(Qt::Horizontal);
-        bitrate_->setFixedWidth(130);
-        bitrate_->setTickPosition(QSlider::TicksBelow);
-        bitrate_->setTickInterval(5);
-        bitrate_->setRange(kMinBitrate / 1000, kMaxBitrate / 1000);
-        bitrateValue_ = new QSpinBox;
-        bitrateValue_->setRange(kMinBitrate / 1000, kMaxBitrate / 1000);
-        bitrateValue_->setSuffix(" Mbps");
-        bitrateValue_->setFixedWidth(100);
-        connect(bitrate_, &QSlider::valueChanged, this, [this](int v) {
-            const QSignalBlocker b(bitrateValue_);
-            bitrateValue_->setValue(v);
-            cfg_["bitrate"] = v * 1000;
-            updateDirty();
-        });
-        connect(bitrateValue_, &QSpinBox::valueChanged, this, [this](int v) {
-            const QSignalBlocker b(bitrate_);
-            bitrate_->setValue(v);
-            cfg_["bitrate"] = v * 1000;
-            updateDirty();
-        });
-        videoForm_->addRow(fieldLabel("Bitrate ceiling:"), row(bitrate_, bitrateValue_, infoButton(
-            "Only a cap for bursts — a desktop streams well below it.")));
         // Spare height goes below the content, not between the header and the sections.
         body->addStretch(1);
 
@@ -1053,7 +1101,7 @@ private:
             combo->setFixedWidth(kFieldWidth);
         }
 
-        // ----- Footer: Reset on the left, Apply on the right, as the desktop does. -----
+        // ----- Footer: logo and messages on the left, status, Apply and Start on the right. -----
         auto* rule = new QFrame;
         rule->setFrameShape(QFrame::HLine);
         root->addWidget(rule);
@@ -1063,36 +1111,38 @@ private:
         fv->setSpacing(4);
         message_ = hint("");
         message_->hide();
-        // Reset, Apply, then the daemon's Start/Stop, to the right of Apply.
+        // The program's logo and name on the left, then messages and the unsaved note. On the right: the tool
+        // warning (only when something is missing), Apply, then the daemon's Start/Stop.
         auto* actions = new QHBoxLayout;
-        // Messages and the unsaved marker share the left of the button row.
+        auto* logo = new QLabel;
+        logo->setPixmap(appIcon().pixmap(36, 36));
+        auto* name = new QLabel("<b>Slate</b>");
+        actions->addWidget(logo);
+        actions->addWidget(name);
+        actions->addSpacing(8);
         message_->setWordWrap(false);
         actions->addWidget(message_);
         actions->addStretch(1);
-        reset_ = new QPushButton("Reset");
-        reset_->setIcon(QIcon::fromTheme("edit-undo"));
-        reset_->setToolTip("Reverts the changes you have not applied.");
-        reset_->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_R));
-        connect(reset_, &QPushButton::clicked, this, [this] {
-            cfg_ = saved_;
-            syncWidgets();
-            updateDirty();
-        });
+        toolWarning_ = new QLabel;
+        toolWarning_->setFixedSize(32, 32);
+        toolWarning_->setAlignment(Qt::AlignCenter);
+        toolWarning_->setCursor(Qt::WhatsThisCursor);
+        actions->addWidget(toolWarning_);
         apply_ = new QPushButton("Apply");
         apply_->setIcon(QIcon::fromTheme("dialog-ok-apply"));
         apply_->setShortcut(QKeySequence::Save);
         connect(apply_, &QPushButton::clicked, this, &SettingsWindow::apply);
-        actions->addWidget(reset_);
         actions->addWidget(apply_);
         actions->addWidget(startStop_);
         fv->addLayout(actions);
         root->addWidget(footer);
 
-        connect(radioSecond_, &QToolButton::toggled, this, [this](bool) { updateDirty(); });
         for (QWidget* w : sections_) {
             if (auto* box = qobject_cast<QGroupBox*>(w)) {
                 if (box->layout()) {
-                    box->layout()->setContentsMargins(8, 8, 8, 8);
+                    // The screen preview runs edge to edge; the other sections keep a side padding.
+                    const int side = box == screenBox ? 0 : 18;
+                    box->layout()->setContentsMargins(side, 8, side, 8);
                     box->layout()->setSpacing(4);
                 }
             }
@@ -1131,14 +1181,11 @@ private:
     // The tray icon: its menu, its picture and the live state line.
     void setupTray() {
         trayMenu_ = new QMenu(this);
-        trayMenu_->addAction("Show UScreen", this, &SettingsWindow::showWindow);
+        trayMenu_->addAction("Show Slate", this, &SettingsWindow::showWindow);
         trayMenu_->addSeparator();
         trayStart_ = trayMenu_->addAction("Start streaming", this, &SettingsWindow::toggleDaemon);
-        trayPen_ = trayMenu_->addAction("Graphics tablet");
-        trayPen_->setCheckable(true);
-        connect(trayPen_, &QAction::toggled, this, &SettingsWindow::setPenOnlyFromTray);
         trayMenu_->addSeparator();
-        trayMenu_->addAction("Quit UScreen", qApp, &QCoreApplication::quit);
+        trayMenu_->addAction("Quit Slate", qApp, &QCoreApplication::quit);
 
         trayIcon_ = new QSystemTrayIcon(this);
         trayIcon_->setContextMenu(trayMenu_);
@@ -1153,13 +1200,9 @@ private:
         applyTraySettings();
     }
 
-    // Shows or hides the tray icon, as the Appearance switch says.
+    // Shows or hides the tray icon, as the Tray icon choice says.
     void applyTraySettings() {
-        const bool show = showTray_->isChecked() && QSystemTrayIcon::isSystemTrayAvailable();
-        closeToTray_->setEnabled(show);
-        closeHint_->setToolTip(show && closeToTray_->isChecked()
-                                ? "Closing the window hides UScreen to the tray. Quit from the tray menu."
-                                : "Closing the window quits UScreen.");
+        const bool show = saved_["tray_icon"].toString() != "none" && QSystemTrayIcon::isSystemTrayAvailable();
         // The picture must be set before the icon is shown, or Qt warns "No Icon set".
         refreshTray();
         trayIcon_->setVisible(show);
@@ -1208,7 +1251,7 @@ private:
     }
 
     void closeEvent(QCloseEvent* event) override {
-        if (trayIcon_->isVisible() && closeToTray_->isChecked()) {
+        if (trayIcon_->isVisible()) {
             hide();
             event->ignore();
             return;
@@ -1219,51 +1262,17 @@ private:
 
     QString trayStateLine() const {
         if (status_.daemonRunning) {
-            return status_.tabletConnected ? "Streaming to the tablet" : "Streaming — waiting for a tablet";
+            return status_.tabletConnected ? "Streaming to the device" : "Streaming — waiting for a tablet or phone";
         }
-        return status_.tabletConnected ? "Not streaming — tablet connected" : "Not streaming — no tablet";
+        return status_.tabletConnected ? "Not streaming — tablet or phone connected" : "Not streaming — no tablet or phone";
     }
 
     // Brings the tray picture, tooltip and menu in step with what is saved.
     void refreshTray() {
         if (!trayIcon_) return;
-        const bool pen = saved_["pen_only"].toBool();
-        trayIcon_->setIcon(trayIconFor(saved_["tray_icon"].toString(), pen));
-        trayIcon_->setToolTip("UScreen — " + trayStateLine());
+        trayIcon_->setIcon(trayIconFor(saved_["tray_icon"].toString()));
+        trayIcon_->setToolTip("Slate — " + trayStateLine());
         trayStart_->setText(status_.daemonRunning ? "Stop streaming" : "Start streaming");
-        const QSignalBlocker b(trayPen_);
-        trayPen_->setChecked(pen);
-    }
-
-    // The tray's Graphics tablet entry: saves the mode and restarts a running
-    // daemon so it takes effect, the same as Apply does.
-    void setPenOnlyFromTray(bool want) {
-        if (want == saved_["pen_only"].toBool()) {
-            refreshTray();
-            return;
-        }
-        QVariantMap onDisk = saved_;
-        onDisk["pen_only"] = want;
-        QString err;
-        if (!saveConfig(onDisk, &err)) {
-            setMessage(err);
-            refreshTray();
-            return;
-        }
-        saved_["pen_only"] = want;
-        cfg_["pen_only"] = want;
-        syncWidgets();
-        updateDirty();
-        if (status_.daemonRunning) {
-            stopDaemon();
-            QTimer::singleShot(500, this, [this] {
-                QString startErr;
-                startDaemon(&startErr);
-                setMessage(startErr.isEmpty() ? "Graphics tablet mode changed — daemon restarted" : startErr);
-                refreshStatus();
-            });
-        }
-        refreshTray();
     }
 
     // Probes the encoders in order of preference with the daemon's own check,
@@ -1302,6 +1311,7 @@ private:
         saved_["tray_icon"] = value;
         cfg_["tray_icon"] = value;
         setMessage("Tray icon saved.");
+        applyTraySettings();
         updateDirty();
     }
 
@@ -1319,16 +1329,12 @@ private:
         };
         const QSignalBlocker e(encoder_),
             t(tenBit_), n(tablets_), al(autoLaunch_), po(pointer_), tr(trayStyle_),
-            bi(bitrate_), bv(bitrateValue_), tk(token_), rs(radioSecond_), rp(radioPen_);
+            tk(token_);
 
-        const bool pen = cfg_["pen_only"].toBool();
-        radioPen_->setChecked(pen);
-        radioSecond_->setChecked(!pen);
 
         tablets_->setValue(cfg_["max_tablets"].toInt());
-        position_->setPlacement(cfg_["position"].toString());
+        position_->refresh(QSize(cfg_["width"].toInt(), cfg_["height"].toInt()));
 
-        displayNote_->setText(displayNoteText());
 
         set(encoder_, cfg_["encoder"]);
         tenBit_->setChecked(cfg_["ten_bit"].toBool());
@@ -1337,65 +1343,100 @@ private:
         pointer_->setChecked(cfg_["pointer_handoff"].toBool());
         set(trayStyle_, cfg_["tray_icon"]);
 
-        bitrate_->setValue(cfg_["bitrate"].toInt() / 1000);
-        bitrateValue_->setValue(cfg_["bitrate"].toInt() / 1000);
         token_->setChecked(cfg_["require_token"].toBool());
     }
 
-    // The display as the tablet last set it, from the saved config. Read-only here.
-    QString displayNoteText() {
-        const QString rotation = cfg_["display_rotation"].toString();
-        const QString turn = rotation == "portrait" ? "portrait"
-                           : rotation == "auto"     ? "follows the tablet"
-                           : rotation == "inverted" ? "upside down"
-                                                    : "landscape";
-        return QString("%1 × %2 at %3 Hz, %4. Change it on the tablet.")
-            .arg(cfg_["width"].toInt()).arg(cfg_["height"].toInt()).arg(cfg_["fps"].toInt()).arg(turn);
-    }
-
     void updateDirty() {
-        useRecommended_->setVisible(!recommended_.isEmpty() && cfg_["encoder"].toString() != recommended_);
         refreshTray();
         const bool dirty = cfg_ != saved_;
-        const bool pen = cfg_["pen_only"].toBool();
         apply_->setEnabled(dirty && !busy_);
-        reset_->setEnabled(dirty && !busy_);
-        for (QWidget* w : streamOnly_) w->setEnabled(!pen);
-        penNote_->setText(pen ? "Screen and Video settings don't apply." : "");
-        tenBit_->setEnabled(cfg_["encoder"].toString().contains("hevc"));
-        if (recommended_.isEmpty()) {
-            encoderHint_->setToolTip("Checking which encoder works on this machine…");
-        } else if (cfg_["encoder"].toString() == recommended_) {
-            encoderHint_->setToolTip("This is the recommended encoder for this machine.");
-        } else {
-            encoderHint_->setToolTip("Recommended here: " + encoderLabel(recommended_) + ".");
+        apply_->setToolTip(dirty ? "Checks the encoder, saves the settings, and restarts streaming if it is running. (Ctrl+S)"
+                                 : "Nothing to apply.");
+        // Say when there are changes to apply, and clear that note once there are none. Other messages win.
+        if (message_) {
+            const QString unsaved = "Unsaved changes. Apply to use them.";
+            if (dirty && !busy_ && (message_->text().isEmpty() || message_->text() == unsaved)) {
+                setMessage(unsaved);
+            } else if (message_->text() == unsaved) {
+                setMessage(QString());
+            }
         }
+        // Colour depth needs an HEVC encoder; the tooltip says so while it is greyed out.
+        const bool hevc = cfg_["encoder"].toString().contains("hevc");
+        tenBit_->setEnabled(hevc);
+        tenBit_->setToolTip(hevc
+                                ? "Encodes in 10 bits. The desktop is 8-bit, so this smooths gradients rather than adding colour."
+                                : "Needs an HEVC encoder. Choose Intel / AMD HEVC (VAAPI) or NVIDIA HEVC under Encoder.");
+        QString tip;
+        if (recommended_.isEmpty()) {
+            tip = "Checking which encoder works on this machine…";
+        } else if (cfg_["encoder"].toString() == recommended_) {
+            tip = "This is the recommended encoder for this machine.";
+        } else {
+            tip = "Recommended here: " + encoderLabel(recommended_) + ".";
+        }
+        const QString note = encoderNote(cfg_["encoder"].toString());
+        encoderHint_->setToolTip(note.isEmpty() ? tip : note + "\n" + tip);
     }
 
     void refreshStatus() {
         status_ = pollStatus();
 
         const bool evdiOk = status_.evdiCount > 0;
-        setCheck(checkFfmpeg_, status_.ffmpegOk, "ffmpeg",
-                 status_.ffmpegOk ? "ffmpeg is installed" : "ffmpeg is missing. Install it with your package manager.");
-        setCheck(checkAdb_, status_.adbOk, "adb",
-                 status_.adbOk ? "adb is installed" : "adb (android-tools) is missing. Install it.");
-        setCheck(checkEvdi_, evdiOk, "Virtual display",
-                 evdiOk ? "The virtual display is ready"
-                        : (status_.evdiCount < 0 ? "The EVDI kernel module is not loaded (install evdi/evdi-dkms)"
-                                                 : "The virtual display is not set up yet"));
-        setCheck(checkTablet_, status_.tabletConnected, "Tablet",
-                 status_.tabletConnected ? "Tablet connected: " + status_.tabletModel
-                                         : "No tablet. Plug it in with USB debugging on.");
+        // Requirements first, then the connection. Hovering the state line or the Start button lists them all.
+        QStringList missing;
+        if (!status_.ffmpegOk) missing << "ffmpeg";
+        if (!status_.adbOk) missing << "adb";
+        if (!evdiOk) missing << "virtual display";
+        auto mark = [](bool ok, const QString& line) { return QString(ok ? "✔ " : "✘ ") + line; };
+        const QString checklist = QStringList{
+            mark(status_.ffmpegOk, status_.ffmpegOk ? "ffmpeg is installed"
+                                                    : "ffmpeg is missing. Install it with your package manager."),
+            mark(status_.adbOk, status_.adbOk ? "adb is installed"
+                                              : "adb (android-tools) is missing. Install it."),
+            mark(evdiOk, evdiOk ? "The virtual display is ready"
+                                : (status_.evdiCount < 0 ? "The EVDI kernel module is not loaded (install evdi/evdi-dkms)"
+                                                         : "The virtual display is not set up yet")),
+        }.join("\n");
+        // Beside Apply, always shown: the desktop's warning icon while a tool is missing, its tick when all is
+        // in place. Hovering it lists every requirement.
+        // The desktop's own icons, with room around them: a tick when ready, a warning when a tool is missing.
+        toolWarning_->setPixmap(QIcon::fromTheme(missing.isEmpty() ? "emblem-checked" : "dialog-warning").pixmap(22, 22));
+        toolWarning_->setToolTip(checklist);
         setupButton_->setVisible(!evdiOk);
-        const bool allReady = status_.ffmpegOk && status_.adbOk && evdiOk && status_.tabletConnected;
-        setupDetails_->setVisible(true);
+        setupDetails_->setVisible(!evdiOk);
 
-        daemonLabel_->setText(status_.daemonRunning ? QString("Running")
-                                                    : "Stopped");
-        startStop_->setText(status_.daemonRunning ? "Stop streaming" : "Start streaming");
-        startStop_->setIcon(QIcon::fromTheme(status_.daemonRunning ? "media-playback-stop" : "media-playback-start"));
-        startStop_->setEnabled(!busy_);
+        // The button carries the state: tools missing, waiting for a tablet, or the plain action.
+        QString label;
+        QString iconName;
+        if (status_.daemonRunning) {
+            label = status_.tabletConnected ? "Stop streaming" : "Waiting for connection";
+            iconName = "media-playback-stop";
+        } else if (!missing.isEmpty()) {
+            label = "Tools missing";
+            iconName = "dialog-warning";
+        } else {
+            // Without a tablet there is nothing to stream yet, so the button says it is waiting. Clicking still
+            // starts the daemon, which then waits for the tablet.
+            label = status_.tabletConnected ? "Start streaming" : "Waiting for connection";
+            iconName = "media-playback-start";
+        }
+        startStop_->setText(label);
+        startStop_->setIcon(QIcon::fromTheme(iconName));
+        // What a click does. The requirements are listed by the icon beside Apply.
+        QString action;
+        if (status_.daemonRunning) {
+            action = "Stops streaming.";
+        } else if (!missing.isEmpty()) {
+            action = "Install the missing tools first. Hover the icon beside Apply for details.";
+        } else if (status_.tabletConnected) {
+            action = "Starts streaming to the connected device.";
+        } else {
+            action = "Starts Slate, which then waits for a tablet or phone.";
+        }
+        startStop_->setToolTip(action);
+        // Starting needs every tool; stopping is always possible.
+        startStop_->setEnabled(!busy_ && (status_.daemonRunning || missing.isEmpty()));
         autostart_->setChecked(status_.autostart);
         updateDirty();
     }
@@ -1440,23 +1481,6 @@ private:
         refreshStatus();
     }
 
-    void testEncoder() {
-        const QString encoder = cfg_["encoder"].toString();
-        testButton_->setEnabled(false);
-        setMessage("Testing " + encoder + "…");
-        probeEncoder(this, encoder, cfg_["vaapi_device"].toString(), [this, encoder](bool ok, QString reason) {
-            testButton_->setEnabled(true);
-            if (ok) {
-                testResult_->setText("Works");
-                setMessage(encoder + " works on this machine");
-            } else {
-                testResult_->setText("Failed");
-                setMessage("Encoder check failed");
-                QMessageBox::warning(this, "Encoder unavailable", reason);
-            }
-        });
-    }
-
     // Checks the encoder with the daemon's own probe, then saves. A bad
     // encoder never reaches the config file or a restart.
     void apply() {
@@ -1486,7 +1510,7 @@ private:
         }
         // The tablet sets these and the daemon saves them, so the file's copy is the one to keep.
         const QVariantMap onDisk = loadConfig();
-        for (const char* key : {"width", "height", "fps", "display_rotation", "quality", "stream_scale", "auto_resolution"}) {
+        for (const char* key : {"width", "height", "fps", "bitrate", "display_rotation", "quality", "stream_scale", "auto_resolution"}) {
             cfg_[key] = onDisk.value(key, cfg_.value(key));
         }
         QString err;
@@ -1516,7 +1540,7 @@ int main(int argc, char* argv[]) {
     Q_INIT_RESOURCE(icons);
     QApplication app(argc, argv);
     app.setApplicationName("uscreen-gui");
-    app.setApplicationDisplayName("UScreen");
+    app.setApplicationDisplayName("Slate");
     app.setDesktopFileName("uscreen");
     // The window decides when the program ends: see closeEvent.
     app.setQuitOnLastWindowClosed(false);

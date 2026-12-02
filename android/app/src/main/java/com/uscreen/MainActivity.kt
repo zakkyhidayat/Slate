@@ -729,6 +729,8 @@ fun UScreenMain(
     onDisplayRotation: (String) -> Unit = {},
 ) {
     var isConnected by remember { mutableStateOf(false) }
+    // The picture's own size. The video view keeps its aspect, so a turn never stretches the picture.
+    var streamSize by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var fps by remember { mutableStateOf(0f) }
     var mbps by remember { mutableStateOf(0f) }
     // The settings panel floats under the gear, top right. The gear and Back toggle it.
@@ -830,6 +832,9 @@ fun UScreenMain(
         videoReceiver?.onDisconnected = {
             (context as? ComponentActivity)?.runOnUiThread { isConnected = false }
         }
+        videoReceiver?.onStreamSize = { w, h ->
+            (context as? ComponentActivity)?.runOnUiThread { streamSize = w to h }
+        }
     }
 
     LaunchedEffect(isConnected, showStats) {
@@ -876,8 +881,11 @@ fun UScreenMain(
                     )
                 }
             },
-            modifier = Modifier
-                .fillMaxSize()
+            // Fit the picture's aspect inside the screen, centred, with black where it does not reach.
+            modifier = (streamSize?.let { (w, h) ->
+                Modifier.aspectRatio(w.toFloat() / h.coerceAtLeast(1).toFloat())
+            } ?: Modifier.fillMaxSize())
+                .align(Alignment.Center)
                 .graphicsLayer { alpha = videoIn }
         )
 

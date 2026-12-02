@@ -3,8 +3,7 @@
 Everything is in `~/.config/uscreen/config.toml`. The file is created on first
 run; every key is optional and a missing key keeps its default. Values outside
 the allowed range are clamped to the nearest allowed one (the daemon logs a
-warning), and an unknown `position` falls back to `"right"`. Most of this can
-also be changed from `uscreen-gui`, the ⚙ sheet in the tablet app, the tray
+warning). Most of this can also be changed from `uscreen-gui`, the ⚙ sheet in the tablet app, the tray
 icon or CLI flags (flags win over the file). Restart the daemon, or press
 **Apply**, for a change to take effect.
 
@@ -22,7 +21,7 @@ window only shows them, with a button for KDE's display settings.
 | `auto_resolution` | `true` | | Make the virtual display follow the resolution the tablet reports on every connect. Set `false` to keep your own `width` and `height`. |
 | `stream_scale` | `1` | 1–4 | Stream detail, set on the tablet (Full or Half). Integer downscale of the stream only; the desktop keeps its mode. `2` sends a quarter of the pixels: lower decode time, softer text. |
 | `ten_bit` | `false` | | HEVC Main10. More precision against banding, not more colour; not HDR. |
-| `position` | `"right"` | `right`, `left`, `above`, `below` | Where the virtual screen sits relative to your real ones. |
+| `display_rotation` | `"landscape"` | `landscape`, `portrait`, `auto` | Set on the tablet, and saved here. `auto` follows the tablet's own orientation. An old `inverted` is read as `landscape`. |
 | `pen_only` | `false` | | Graphics-tablet mode: nothing is streamed, the pen and touch drive your own screen. Also switchable from the tablet. |
 | `pointer_handoff` | `true` | | Leave an ordinary cursor where the pen was lifted. `false` creates no such device; the mouse stays where it was. |
 | `max_tablets` | `1` | 1–4 | How many tablets at once, each its own screen. Needs that many EVDI devices (the installer sets them). |
@@ -48,7 +47,6 @@ fps = 60
 bitrate = 20000
 quality = 18
 stream_scale = 1
-position = "right"
 ```
 
 Size and millimetres let the right display (and the right desktop scale) be

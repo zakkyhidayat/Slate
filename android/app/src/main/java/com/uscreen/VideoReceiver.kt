@@ -56,6 +56,8 @@ class VideoReceiver {
 
     var onConnected: (() -> Unit)? = null
     var onDisconnected: (() -> Unit)? = null
+    /** The size of the picture the decoder outputs, after cropping. Reported when it changes. */
+    var onStreamSize: ((Int, Int) -> Unit)? = null
 
     /**
      * Invoked with the host's frame sequence number once that frame is
@@ -370,7 +372,16 @@ class VideoReceiver {
                         rendered++
                         if (rendered <= 2) Log.i(TAG, "Rendered output frame #$rendered")
                     } else if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                        Log.i(TAG, "Decoder output format: ${codec.outputFormat}")
+                        val f = codec.outputFormat
+                        Log.i(TAG, "Decoder output format: $f")
+                        // Cropping shrinks the picture; the aspect it really has is what the view must keep.
+                        val w = f.getInteger(MediaFormat.KEY_WIDTH)
+                        val h = f.getInteger(MediaFormat.KEY_HEIGHT)
+                        val cw = if (f.containsKey("crop-left") && f.containsKey("crop-right"))
+                            f.getInteger("crop-right") - f.getInteger("crop-left") + 1 else w
+                        val ch = if (f.containsKey("crop-top") && f.containsKey("crop-bottom"))
+                            f.getInteger("crop-bottom") - f.getInteger("crop-top") + 1 else h
+                        onStreamSize?.invoke(cw, ch)
                     }
                 } catch (e: Exception) {
                     failCodec(codec, e)

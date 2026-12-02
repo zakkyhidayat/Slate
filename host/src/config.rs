@@ -53,7 +53,6 @@ pub struct TabletProfile {
     pub bitrate: Option<u32>,
     pub quality: Option<u32>,
     pub stream_scale: Option<u32>,
-    pub position: Option<String>,
 }
 
 impl TabletProfile {
@@ -96,10 +95,6 @@ pub struct FileConfig {
     /// dark panels) or "original" (the full-colour logo). Anything else is
     /// treated as "system".
     pub tray_icon: String,
-    /// Where the virtual screen sits relative to the physical ones:
-    /// "right" (default), "left", "above" or "below". Anything else is
-    /// treated as "right" rather than refusing to start over a typo.
-    pub position: String,
     /// Encode in 10 bits (HEVC Main10). The captured desktop is 8-bit and
     /// cannot be otherwise, so this adds no colour — it gives the encoder
     /// more precision to work in, which is what removes banding from
@@ -140,8 +135,9 @@ pub struct FileConfig {
     pub input_port: u16,
     /// Launch the UScreen app on the tablet automatically when it's plugged in
     pub auto_launch_app: bool,
-    /// Virtual display rotation on KDE: "landscape" (default), "portrait", or
-    /// "auto" to follow the tablet's own orientation.
+    /// Virtual display rotation: "landscape" (default), "portrait", or "auto" to
+    /// follow the tablet's own orientation. The tablet sets it; the daemon saves the
+    /// last choice here. An old "inverted" is read as "landscape".
     pub display_rotation: String,
 }
 
@@ -157,7 +153,6 @@ impl Default for FileConfig {
             stream_scale: 1,
             pen_only: false,
             tray_icon: "system".into(),
-            position: "right".into(),
             ten_bit: false,
             require_token: true,
             max_tablets: 1,
@@ -170,33 +165,6 @@ impl Default for FileConfig {
             auto_launch_app: true,
             display_rotation: "landscape".into(),
         }
-    }
-}
-
-/// Where the virtual screen goes relative to everything already on the desktop.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Position {
-    Right,
-    Left,
-    Above,
-    Below,
-}
-
-impl Position {
-    pub fn parse(s: &str) -> Option<Self> {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "right" => Some(Position::Right),
-            "left" => Some(Position::Left),
-            "above" | "top" => Some(Position::Above),
-            "below" | "bottom" => Some(Position::Below),
-            _ => None,
-        }
-    }
-
-    /// Unknown values are a typo in a config file, not a reason to refuse to
-    /// bring the screen up at all.
-    pub fn parse_or_default(s: &str) -> Self {
-        Self::parse(s).unwrap_or(Position::Right)
     }
 }
 
@@ -245,14 +213,6 @@ impl FileConfig {
         self.max_tablets = self.max_tablets.clamp(1, 4);
         self.width = self.width.clamp(640, 8192);
         self.height = self.height.clamp(480, 8192);
-
-        if Position::parse(&self.position).is_none() {
-            tracing::warn!(
-                "Unknown position {:?} — falling back to \"right\"",
-                self.position
-            );
-            self.position = "right".into();
-        }
     }
 
     pub fn save(&self) -> Result<()> {

@@ -197,10 +197,6 @@ pub struct CaptureConfig {
     pub width_mm: u32,
     pub height_mm: u32,
     pub stream_scale: u32,
-    /// Which edge of the existing desktop the virtual screen sits against.
-    /// Not an encoder setting: changing it moves a window, it does not
-    /// restart a stream.
-    pub position: crate::config::Position,
     pub ten_bit: bool,
     /// Which tablet this pipeline serves (0 = the first): picks the FIFO
     /// name and, together with `card`, keeps two pipelines apart.
@@ -224,7 +220,6 @@ impl Default for CaptureConfig {
             width_mm: crate::edid::DEFAULT_WIDTH_MM,
             height_mm: crate::edid::DEFAULT_HEIGHT_MM,
             stream_scale: 1,
-            position: crate::config::Position::Right,
             ten_bit: false,
             instance: 0,
             card: None,
@@ -361,16 +356,14 @@ impl CaptureManager {
         Ok(())
     }
 
-    /// Enable the EVDI output and place it to the right of every other screen.
+    /// Enable the EVDI output and leave its place to the desktop, which keeps
+    /// the place the user gives it in the display settings.
     ///
     /// The output is identified by the DRM connector names sysfs reports for
     /// EVDI cards, not by whether the name happens to contain "DVI": a real DVI
     /// monitor on a dock produces exactly the same name pattern, and acting on
     /// it would enable and move the user's physical screen instead of ours.
-    ///
-    /// The position is derived at runtime from the existing display geometry so
-    /// it works regardless of the laptop's screen resolution or scaling factor.
-    async fn enable_evdi_display(card: Option<u32>, position: crate::config::Position) {
+    async fn enable_evdi_display(card: Option<u32>) {
         let evdi_names: Vec<String> = crate::vdisplay::evdi_connectors()
             .into_iter()
             .filter(|c| card.is_none_or(|want| c.card == want))
@@ -381,7 +374,7 @@ impl CaptureManager {
             return;
         }
         if crate::hyprland::active() {
-            crate::hyprland::enable_output(&evdi_names, position).await;
+            crate::hyprland::enable_output(&evdi_names).await;
             return;
         }
         if crate::cosmic::active() {
@@ -393,7 +386,7 @@ impl CaptureManager {
             return;
         }
         if crate::x11::active() {
-            crate::x11::enable_output(&evdi_names, position).await;
+            crate::x11::enable_output(&evdi_names).await;
             return;
         }
 
@@ -421,134 +414,31 @@ impl CaptureManager {
                 continue;
             };
 
-            // (id, enabled, x, y, logical size)
-            let mut evdi: Option<(u32, bool, i64, i64, i64, i64)> = None;
-            // Every other enabled output, so the whole layout can be shifted
-            // back to the origin when the virtual screen lands above or left
-            // of everything.
-            let mut others: Vec<(u32, i64, i64)> = Vec::new();
-            // Bounding box of everything already on the desktop. The virtual
-            // screen is placed against one of its edges, so all four are
-            // needed, not just the right one.
-            let mut have_any = false;
-            let (mut min_x, mut min_y, mut max_x, mut max_y) = (0i64, 0i64, 0i64, 0i64);
-
-            for out in outputs {
-                let id = out.get("id").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
-                let name = out.get("name").and_then(|v| v.as_str()).unwrap_or("");
-                let enabled = out.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false);
-                let x = out.pointer("/pos/x").and_then(|v| v.as_i64()).unwrap_or(0);
-
-                let y = out.pointer("/pos/y").and_then(|v| v.as_i64()).unwrap_or(0);
-                let raw_w = out.pointer("/size/width").and_then(|v| v.as_i64()).unwrap_or(0);
-                let raw_h = out.pointer("/size/height").and_then(|v| v.as_i64()).unwrap_or(0);
-                let sc = out.get("scale").and_then(|v| v.as_f64()).unwrap_or(1.0);
-                let logical = |v: i64| {
-                    if sc > 0.0 {
-                        (v as f64 / sc).round() as i64
-                    } else {
-                        v
-                    }
-                };
-
-                if evdi_names.iter().any(|n| n == name) {
-                    evdi = Some((id, enabled, x, y, logical(raw_w), logical(raw_h)));
-                } else if enabled {
-                    // `pos` is already in logical (scaled) coordinates,
-                    // matching what "position.X,Y" expects, but `size`
-                    // is the raw physical mode resolution — divide by
-                    // `scale` to get the logical width before adding,
-                    // or the computed edge lands far past the actual
-                    // screen (e.g. a 2560px-wide physical panel at
-                    // 1.35x scale is only ~1897 logical px wide).
-                    others.push((id, x, y));
-                    if have_any {
-                        min_x = min_x.min(x);
-                        min_y = min_y.min(y);
-                        max_x = max_x.max(x + logical(raw_w));
-                        max_y = max_y.max(y + logical(raw_h));
-                    } else {
-                        have_any = true;
-                        min_x = x;
-                        min_y = y;
-                        max_x = x + logical(raw_w);
-                        max_y = y + logical(raw_h);
-                    }
+            // The EVDI output, from the list. Its place is KDE's to keep: once it
+            // is on, nothing here moves it or the other screens.
+            let evdi = outputs.iter().find_map(|out| {
+                let name = out.get("name")?.as_str()?;
+                if !evdi_names.iter().any(|n| n == name) {
+                    return None;
                 }
-            }
-
-            let Some((id, enabled, x, y, evdi_w, evdi_h)) = evdi else {
+                let id = out.get("id")?.as_u64()? as u32;
+                let enabled = out.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false);
+                Some((id, enabled))
+            });
+            let Some((id, enabled)) = evdi else {
                 continue;
             };
-
-            // With nothing else on the desktop there is no edge to sit beside,
-            // so the origin is as good an answer as any.
-            let (want_x, want_y) = if !have_any {
-                (0, 0)
-            } else {
-                use crate::config::Position::*;
-                match position {
-                    Right => (max_x, min_y),
-                    Left => (min_x - evdi_w, min_y),
-                    Above => (min_x, min_y - evdi_h),
-                    Below => (min_x, max_y),
-                }
-            };
-
-            // KDE will not take a negative position. It reports success and
-            // then quietly leaves the output disabled — which is exactly what
-            // "above" did before this: the command said ok and the virtual
-            // screen simply never appeared. So when the virtual screen lands
-            // above or left of everything, shift the whole layout back to the
-            // origin instead, which is what the display settings panel does
-            // when you drag a screen off the top-left corner.
-            //
-            // Normalising to exactly zero rather than merely to non-negative
-            // keeps this idempotent: without it, switching to "above" once and
-            // then back to "right" would leave the whole desktop permanently
-            // offset downwards by the height of the virtual screen, and each
-            // switch would add another band of empty space. Shifting every
-            // output by the same amount changes no adjacency and nothing the
-            // user can see — the coordinates are internal bookkeeping.
-            let shift_x = -want_x.min(min_x);
-            let shift_y = -want_y.min(min_y);
-            let (want_x, want_y) = (want_x + shift_x, want_y + shift_y);
-            let moves: Vec<(u32, i64, i64)> = others
-                .iter()
-                .map(|&(oid, ox, oy)| (oid, ox + shift_x, oy + shift_y))
-                .collect();
-
-            // Already where it belongs, and nothing else needs moving.
-            // Re-issuing the command would make KWin reconfigure every output,
-            // flickering the whole desktop — which is what used to happen on
-            // each pass of the capture loop.
-            if enabled && x == want_x && y == want_y && shift_x == 0 && shift_y == 0 {
+            if enabled {
                 return;
             }
 
-            info!(
-                "Enabling EVDI output.{} at ({}, {}) — {:?} of the other screens",
-                id, want_x, want_y, position
-            );
-            if shift_x != 0 || shift_y != 0 {
-                info!(
-                    "  Shifting the other screens by ({}, {}) to keep the layout at the origin",
-                    shift_x, shift_y
-                );
-            }
-            // All args in one kscreen-doctor call so KDE applies them atomically.
-            // Position syntax is "X,Y" (comma-separated).
-            let mut cmd = tokio::process::Command::new("kscreen-doctor");
-            cmd.arg(format!("output.{}.enable", id))
-                .arg(format!("output.{}.position.{},{}", id, want_x, want_y));
-            if shift_x != 0 || shift_y != 0 {
-                for (oid, nx, ny) in &moves {
-                    cmd.arg(format!("output.{}.position.{},{}", oid, nx, ny));
-                }
-            }
-            let r = cmd.output().await;
+            info!("Enabling EVDI output.{}", id);
+            let r = tokio::process::Command::new("kscreen-doctor")
+                .arg(format!("output.{}.enable", id))
+                .output()
+                .await;
             match r {
-                Ok(o) if o.status.success() => info!("kscreen-doctor enable+position: ok"),
+                Ok(o) if o.status.success() => info!("kscreen-doctor enable: ok"),
                 Ok(o) => warn!(
                     "kscreen-doctor failed: {}",
                     String::from_utf8_lossy(&o.stderr).trim()
@@ -800,6 +690,8 @@ impl CaptureManager {
         } else {
             self.config.encoder.clone()
         };
+        // Both VAAPI encoders take frames the same way: NV12 uploaded to the GPU.
+        let is_vaapi = encoder.ends_with("_vaapi");
         // Always the size the helper really emits, never the one we asked for:
         // a mismatch here shows up as a permanently skewed picture.
         let (w, h) = self.active_mode();
@@ -836,7 +728,7 @@ impl CaptureManager {
 
         let mut encoder_args: Vec<String> = vec!["-hide_banner".into()];
 
-        if encoder == "h264_vaapi" {
+        if is_vaapi {
             encoder_args.extend_from_slice(&[
                 "-vaapi_device".into(),
                 crate::encoders::vaapi_device(),
@@ -882,10 +774,13 @@ impl CaptureManager {
             fifo_path_for(self.config.instance),
         ]);
 
-        if encoder == "h264_vaapi" {
+        // VAAPI takes the frame already in the format it encodes: P010 for 10-bit,
+        // NV12 otherwise. The conversion must come before the upload to the GPU.
+        if is_vaapi {
+            let format = if ten_bit { "p010le" } else { "nv12" };
             encoder_args.extend_from_slice(&[
                 "-vf".into(),
-                "format=nv12,hwupload".into(),
+                format!("format={},hwupload", format),
             ]);
         }
 
@@ -893,7 +788,7 @@ impl CaptureManager {
         // first. Done here rather than in the helper to keep the FIFO format
         // single: the helper stays the one thing that never has to know which
         // codec is in use.
-        if ten_bit {
+        if ten_bit && !is_vaapi {
             encoder_args.extend_from_slice(&["-vf".into(), "format=p010le".into()]);
         }
 
@@ -954,7 +849,7 @@ impl CaptureManager {
                     "main10".into(),
                 ]);
             }
-        } else if encoder == "h264_vaapi" {
+        } else if is_vaapi {
             // Constant quality, for the same reason as NVENC above: a static
             // desktop should cost nothing, and the bitrate is only a ceiling.
             encoder_args.extend_from_slice(&[
@@ -975,6 +870,10 @@ impl CaptureManager {
             // next one arrives. Older ffmpeg has no such queue and no option.
             if crate::encoders::has_option(&encoder, "async_depth").await {
                 encoder_args.extend_from_slice(&["-async_depth".into(), "1".into()]);
+            }
+            if ten_bit {
+                // HEVC Main10 on the GPU, the same profile the NVENC branch sets above.
+                encoder_args.extend_from_slice(&["-profile:v".into(), "main10".into()]);
             }
         } else if encoder == "libx264" {
             let bufsize_k = (bitrate * 2 / fps.max(1)).max(200);
@@ -1012,7 +911,7 @@ impl CaptureManager {
             ]);
         } else {
             anyhow::bail!(
-                "Unknown encoder: {}. Use h264_nvenc, hevc_nvenc, h264_vaapi, libx264, or libopenh264",
+                "Unknown encoder: {}. Use h264_nvenc, hevc_nvenc, h264_vaapi, hevc_vaapi, libx264, or libopenh264",
                 encoder
             );
         }
@@ -1160,7 +1059,7 @@ impl CaptureManager {
             // nobody can see, and KDE happily moves windows onto it. The
             // display_rx branch below enables it the moment that changes.
             if *display_rx.borrow() {
-                Self::enable_evdi_display(self.helper_card, self.config.position).await;
+                Self::enable_evdi_display(self.helper_card).await;
             }
 
             // Wait (briefly) for the helper to report the mode the compositor
@@ -1340,7 +1239,7 @@ impl CaptureManager {
                     let wanted = *display_rx.borrow();
                     if wanted {
                         info!("Tablet is a screen — enabling the virtual display");
-                        Self::enable_evdi_display(card, self.config.position).await;
+                        Self::enable_evdi_display(card).await;
                         resume_same_encoder = true;
                     } else {
                         // Disable first so KWin moves the windows off it, then
