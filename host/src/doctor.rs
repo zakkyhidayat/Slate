@@ -772,7 +772,11 @@ fn check_config(r: &mut Report, cfg: &FileConfig) {
     r.line(Level::Ok, "config file", &format!("{}", path.display()));
     // One tablet screen per EVDI device; more devices, more tablets.
     let cards = crate::vdisplay::evdi_cards().len();
-    r.line(Level::Ok, "tablet screens", &format!("up to {} (EVDI devices)", cards.max(1)));
+    if cards == 0 {
+        r.line(Level::Warn, "tablet screens", "none: no EVDI device exists");
+    } else {
+        r.line(Level::Ok, "tablet screens", &format!("{} (one per EVDI device)", cards));
+    }
     if cards < 2 {
         r.hint(
             "for more tablets at once: initial_device_count=N in /etc/modprobe.d/slate-evdi.conf \

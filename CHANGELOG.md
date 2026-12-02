@@ -33,6 +33,16 @@ requests of its own.
   permission is gone.
 - Removed the Wi-Fi design note and the Wi-Fi benchmark table and FAQ entries.
 
+- Removed the `require_token` setting. The session token is always required. An old
+  `require_token` key in config.toml is ignored, and the daemon refuses to start if it cannot
+  create the token.
+- Removed `max_tablets`. Tablet slots follow the number of EVDI devices, counted each time a
+  tablet is plugged in, so a device added while the daemon runs also counts. `slate doctor`
+  reports the count.
+- "Open app when plugged in" takes effect at once, without a restart.
+- The encoder list no longer marks a "(recommended)" entry; the info button names the
+  recommended encoder.
+
 ## 1.2.15 — 2026-11-14
 
 - If the adb server is killed or restarted while the tablet stays plugged in (an IDE closing it, `adb kill-server`), the port forwards are put back within about ten seconds instead of leaving the tablet on "Waiting for host" until the cable is replugged ([#60](https://github.com/majmichu1/UScreen/issues/60), reported by dijimmi).

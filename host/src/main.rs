@@ -260,9 +260,9 @@ async fn run_daemon(cli: Cli) -> Result<()> {
         stream_scale,
         ten_bit: file_cfg.ten_bit,
         instance: 0,
-        // With several tablets every helper is pinned to its own card; the
-        // helper's own search would give each of them the same one.
-        card: if tablet_slots() > 1 { vdisplay::evdi_cards().into_iter().min() } else { None },
+        // Pinned to the lowest card whenever one exists, so the first tablet
+        // never takes a card that a later tablet is given (see spawn_extra_session).
+        card: vdisplay::evdi_cards().into_iter().min(),
     };
 
     // One secret per daemon run. Handed to the app over adb when it is
@@ -476,7 +476,6 @@ async fn run_daemon(cli: Cli) -> Result<()> {
     // and launch the app whenever it's (re)connected.
     let adb_token = token.clone();
     let extra = ExtraSessionTemplate {
-        max_tablets: tablet_slots(),
         cap_template: capture::CaptureConfig {
             helper_path: find_helper(&cli.helper),
             edid_path: None,
@@ -739,8 +738,6 @@ fn spawn_display_gate(
     })
 }
 
-/// Presence is published on `tablet_tx` so the capture manager can bring the
-/// virtual display up and down along with the tablet.
 /// How many tablets can have a screen at once: one per EVDI device that exists. The app gets no say in it; the
 /// screens are the limit, and the USB ports are the only other one.
 fn tablet_slots() -> u32 {
@@ -752,7 +749,6 @@ fn tablet_slots() -> u32 {
 /// was; these are spawned when another serial shows up and torn down when
 /// it goes.
 struct ExtraSessionTemplate {
-    max_tablets: u32,
     cap_template: capture::CaptureConfig,
     video_port: u16,
     input_port: u16,
@@ -1003,7 +999,7 @@ async fn adb_monitor(
         }
 
         // Further tablets. Anything beyond the first that has a free slot.
-        if extra.max_tablets > 1 {
+        if tablet_slots() > 1 {
             let others: Vec<String> = devices.iter().skip(1).cloned().collect();
             // Gone
             let gone: Vec<String> = extras.keys().filter(|k| !others.contains(k)).cloned().collect();
@@ -1019,8 +1015,10 @@ async fn adb_monitor(
                     continue;
                 }
                 let used: Vec<u32> = extras.values().map(|s| s.instance).collect();
-                let Some(instance) = (1..extra.max_tablets).find(|i| !used.contains(i)) else {
-                    warn!("Tablet {} attached but all {} slots are taken", serial, extra.max_tablets);
+                // Counted now, not at start: EVDI devices added while the daemon runs count too.
+                let slots = tablet_slots();
+                let Some(instance) = (1..slots).find(|i| !used.contains(i)) else {
+                    warn!("Tablet {} attached but all {} slots are taken", serial, slots);
                     continue;
                 };
                 info!("Tablet {} connected ({})", instance + 1, serial);

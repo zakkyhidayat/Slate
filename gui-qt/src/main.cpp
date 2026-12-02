@@ -10,6 +10,8 @@
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDialogButtonBox>
+#include <QPointer>
+#include <functional>
 #include <QDir>
 #include <QFile>
 #include <QFormLayout>
@@ -299,7 +301,7 @@ QString friendlyError(const QString& reason) {
         return "ffmpeg was not found. Install it, then try again.";
     }
     if (reason.contains("Permission denied") || reason.contains("/dev/dri")) {
-        return "The graphics device is not accessible to this user. Check that you are in the video and render groups.";
+        return "No access to the graphics device. Add this user to the video and render groups.";
     }
     return reason.section('\n', 0, 0).trimmed();
 }
@@ -360,7 +362,7 @@ Status pollStatus() {
 void startDaemon(QString* error) {
     const QString bin = findDaemon();
     if (bin.isEmpty()) {
-        *error = "slate binary not found — run `make install`";
+        *error = "slate binary not found. Run `make install`.";
         return;
     }
     QDir().mkpath(QFileInfo(logPath()).absolutePath());
@@ -413,7 +415,7 @@ void probeEncoder(QObject* parent, const QString& encoder, const QString& vaapi,
                   std::function<void(bool, QString)> done) {
     const QString bin = findDaemon();
     if (bin.isEmpty()) {
-        done(false, "slate binary not found — run `make install`");
+        done(false, "slate binary not found. Run `make install`.");
         return;
     }
     auto* probe = new QProcess(parent);
@@ -518,7 +520,7 @@ WindowCorners windowCorners() {
     // Hyprland: the decoration's rounding is a number of pixels, zero for square corners.
     if (qEnvironmentVariableIsSet("HYPRLAND_INSTANCE_SIGNATURE")) {
         const QJsonObject option =
-            QJsonDocument::fromJson(runCapture("hyprctl", {"-j", "getoption", "decoration:rounding"}).toUtf8())
+            QJsonDocument::fromJson(runCapture("hyprctl", {"-j", "getoption", "decoration:rounding"}, 500).toUtf8())
                 .object();
         return option.value("int").toInt() > 0 ? WindowCorners::Rounded : WindowCorners::Square;
     }
@@ -544,6 +546,23 @@ QString wrappedTip(const QString& text) {
 }
 
 
+// The dimmed layer behind the About card. It takes every press, so nothing underneath is clicked, and a press
+// outside the card dismisses About.
+class AboutScrim : public QWidget {
+public:
+    using QWidget::QWidget;
+    const QWidget* card = nullptr;
+    std::function<void()> dismiss;
+
+protected:
+    void mousePressEvent(QMouseEvent* event) override {
+        if (!card || !card->geometry().contains(event->pos())) {
+            if (dismiss) dismiss();
+        }
+        event->accept();
+    }
+};
+
 class SettingsWindow : public QWidget {
     Q_OBJECT
 
@@ -567,7 +586,7 @@ public:
             cfg_["pen_only"] = false;
             saved_["pen_only"] = false;
             QString err;
-            if (!saveConfig(saved_, &err)) setMessage(err);
+            if (!saveConfig(saved_, &err)) reportFailure("Could not save the settings.", err);
         }
         setupTray();
         findRecommendedEncoder();
@@ -595,8 +614,6 @@ private:
     QString recommended_;  // filled in by findRecommendedEncoder()
     QTimer* pollTimer_ = nullptr;
 
-    // Step 1: setup checklist.
-    QPushButton* setupButton_ = nullptr;
     // Header and messages.
     QLabel* message_ = nullptr;
     // Step 2: mode.
@@ -624,13 +641,13 @@ private:
     QWidget* rightHost_ = nullptr;
     QVBoxLayout* leftCol_ = nullptr;
     QVBoxLayout* rightCol_ = nullptr;
-    QWidget* setupDetails_ = nullptr;
     // Theme-dependent surfaces, reapplied by applyThemeColours().
     QScrollArea* scroll_ = nullptr;
     QWidget* content_ = nullptr;
-    QFrame* headerRule_ = nullptr;
     // The About overlay, its card, and whether the desktop rounds this window's corners.
-    QWidget* aboutOverlay_ = nullptr;
+    AboutScrim* aboutOverlay_ = nullptr;
+    // Controls switched off while About is up, so Tab cannot reach them; switched back on when it closes.
+    QList<QPointer<QWidget>> disabledForAbout_;
     QFrame* aboutCard_ = nullptr;
     QLabel* aboutLogo_ = nullptr;
     bool aboutRounded_ = false;
@@ -639,7 +656,6 @@ private:
     // Footer and toggles.
     bool toolsMissing_ = false;       // something Slate needs is not installed
     bool startAfterApply_ = false;    // the click that applied the settings was a Start
-    QLabel* toolWarning_ = nullptr;
 
     static QLabel* hint(const QString& text) {
         auto* l = new QLabel(text);
@@ -713,7 +729,7 @@ private:
 
     // Every row uses the same label and field widths, so the labels, the
     // controls and the ⓘ buttons line up down the whole window, as in KDE.
-    static constexpr int kLabelWidth = 190;
+    static constexpr int kLabelWidth = 112;
     static constexpr int kFieldWidth = 245;
 
     static QLabel* fieldLabel(const QString& text) {
@@ -743,7 +759,7 @@ private:
         root->setSizeConstraint(QLayout::SetFixedSize);
         // No side margin here: the settings area runs edge to edge. The header,
         // checklist and footer take their own side margins.
-        root->setContentsMargins(0, 8, 0, 0);
+        root->setContentsMargins(0, 0, 0, 0);
         root->setSpacing(6);
 
         // Everything above the footer scrolls, so a short window squeezes
@@ -761,11 +777,11 @@ private:
         scroll->viewport()->setAutoFillBackground(true);
         applyThemeColours();
         // The window has a fixed width, so the content fills it and the screen preview reaches both edges.
-        content->setMinimumWidth(640);
+        content->setMinimumWidth(440);
         scroll->setWidget(content);
         auto* body = new QVBoxLayout(content);
         // No side margin here: each section pads itself, so the screen preview can run edge to edge.
-        body->setContentsMargins(0, 8, 0, 8);
+        body->setContentsMargins(0, 0, 0, 0);
         body->setSpacing(6);
 
         auto* columns = new QWidget;
@@ -781,26 +797,7 @@ private:
         hb->addWidget(rightHost_, 1);
         columns->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
-        // ----- Checklist: what must be in place before streaming -----
-        setupDetails_ = new QWidget;
-        // Only the virtual-display setup action lives here, and only while it is needed. The state of every
-        // requirement is on the Start button.
-        auto* detailsV = new QHBoxLayout(setupDetails_);
-        detailsV->setContentsMargins(10, 0, 10, 0);
-        detailsV->setSpacing(8);
-        detailsV->addStretch(1);
-        setupButton_ = new QPushButton("Set up virtual display…");
-        setupButton_->setIcon(QIcon::fromTheme("system-run"));
-        detailsV->addWidget(setupButton_);
-        connect(setupButton_, &QPushButton::clicked, this, &SettingsWindow::runSystemSetup);
-        // The header and the checklist stay in view; only what is below them scrolls.
-        root->addWidget(setupDetails_);
-        auto* headerRule = new QFrame;
-        headerRule->setFrameShape(QFrame::HLine);
-        headerRule->setFrameShadow(QFrame::Plain);
-        headerRule_ = headerRule;
         applyThemeColours();
-        root->addWidget(headerRule);
         root->addWidget(scroll, 1);
         body->addWidget(columns);
 
@@ -912,12 +909,13 @@ private:
         root->addWidget(rule);
         auto* footer = new QWidget;
         auto* fv = new QVBoxLayout(footer);
-        fv->setContentsMargins(14, 10, 14, 10);
+        fv->setContentsMargins(14, 8, 14, 8);
         fv->setSpacing(4);
+        // The status message sits between About and Start on one fixed-width line. It is always there, so showing or
+        // hiding a message never changes the window's height or width.
         message_ = hint("");
-        message_->hide();
-        // The program's logo and name on the left, then messages and the unsaved note. On the right: the tool
-        // warning (only when something is missing), Apply, then the daemon's Start/Stop.
+        message_->setFixedWidth(196);
+        // About and the status message on the left; the daemon's Start, Stop or Restart on the right.
         auto* actions = new QHBoxLayout;
         auto* about = new QPushButton("About");
         about->setIcon(QIcon::fromTheme("help-about"));
@@ -925,19 +923,16 @@ private:
         connect(about, &QPushButton::clicked, this, &SettingsWindow::showAbout);
         actions->addWidget(about);
         actions->addSpacing(8);
-        message_->setWordWrap(false);
         actions->addWidget(message_);
         actions->addStretch(1);
-        toolWarning_ = new QLabel;
-        toolWarning_->setFixedSize(32, 32);
-        toolWarning_->setAlignment(Qt::AlignCenter);
-        toolWarning_->setCursor(Qt::WhatsThisCursor);
-        actions->addWidget(toolWarning_);
         // Ctrl+S does what the main button would do when there are changes: apply them and start or restart.
         auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
-        connect(escape, &QShortcut::activated, this, [this] { if (aboutOverlay_) aboutOverlay_->hide(); });
+        connect(escape, &QShortcut::activated, this, [this] { hideAbout(); });
         auto* save = new QShortcut(QKeySequence::Save, this);
-        connect(save, &QShortcut::activated, this, [this] { if (cfg_ != saved_) onMainButton(); });
+        connect(save, &QShortcut::activated, this, [this] {
+            if (aboutOverlay_ && aboutOverlay_->isVisible()) return;
+            if (cfg_ != saved_) onMainButton();
+        });
         actions->addWidget(startStop_);
         fv->addLayout(actions);
         root->addWidget(footer);
@@ -983,9 +978,18 @@ private:
         rightHost_->hide();
     }
 
+    // The footer message is one line that always fits its space: a long text is cut with an ellipsis, and the whole
+    // of it is in the tooltip.
+    // The footer says a short thing went wrong; the full reason goes in a dialog the user can read in full.
+    void reportFailure(const QString& summary, const QString& detail) {
+        setMessage(summary);
+        QMessageBox::warning(this, "Slate", detail.isEmpty() ? summary : detail);
+    }
+
     void setMessage(const QString& text) {
-        message_->setText(text);
-        message_->setVisible(!text.isEmpty());
+        const QString first = text.section('\n', 0, 0).trimmed();
+        message_->setText(message_->fontMetrics().elidedText(first, Qt::ElideRight, 190));
+        message_->setToolTip(text.trimmed());
     }
 
     // The tray icon: its menu, its picture and the live state line.
@@ -1050,7 +1054,6 @@ private:
             p.setColor(QPalette::WindowText, mid);
             rule->setPalette(p);
         };
-        tintRule(headerRule_);
         for (QFrame* rule : sectionRules_) tintRule(rule);
     }
 
@@ -1073,16 +1076,16 @@ private:
 
     QString trayStateLine() const {
         if (status_.daemonRunning) {
-            return status_.tabletConnected ? "Streaming to the device" : "Streaming — waiting for a tablet or phone";
+            return status_.tabletConnected ? "Streaming to the device" : "Streaming, waiting for a tablet or phone";
         }
-        return status_.tabletConnected ? "Not streaming — tablet or phone connected" : "Not streaming — no tablet or phone";
+        return status_.tabletConnected ? "Not streaming: a tablet or phone is connected" : "Not streaming: no tablet or phone is connected";
     }
 
     // Brings the tray picture, tooltip and menu in step with what is saved.
     void refreshTray() {
         if (!trayIcon_) return;
         trayIcon_->setIcon(trayIconFor(saved_["tray_icon"].toString()));
-        trayIcon_->setToolTip("Slate — " + trayStateLine());
+        trayIcon_->setToolTip("Slate: " + trayStateLine());
         trayStart_->setText(status_.daemonRunning ? "Stop streaming" : "Start streaming");
     }
 
@@ -1116,7 +1119,7 @@ private:
         onDisk["auto_launch_app"] = on;
         QString err;
         if (!saveConfig(onDisk, &err)) {
-            setMessage(err);
+            reportFailure("Could not save the setting.", err);
             return;
         }
         saved_["auto_launch_app"] = on;
@@ -1131,12 +1134,11 @@ private:
         onDisk["tray_icon"] = value;
         QString err;
         if (!saveConfig(onDisk, &err)) {
-            setMessage(err);
+            reportFailure("Could not save the tray icon.", err);
             return;
         }
         saved_["tray_icon"] = value;
         cfg_["tray_icon"] = value;
-        setMessage("Tray icon saved.");
         applyTraySettings();
         updateDirty();
     }
@@ -1176,7 +1178,7 @@ private:
         const bool hevc = cfg_["encoder"].toString().contains("hevc");
         tenBit_->setEnabled(hevc);
         tenBit_->setToolTip(hevc
-                                ? "Encodes in 10 bits. The desktop is 8-bit, so this smooths gradients rather than adding colour."
+                                ? "Encodes in 10 bits. The desktop is 8-bit, so this smooths gradients without adding colour."
                                 : "Needs an HEVC encoder. Choose Intel / AMD HEVC (VAAPI) or NVIDIA HEVC under Encoder.");
         QString tip;
         if (recommended_.isEmpty()) {
@@ -1194,28 +1196,11 @@ private:
         status_ = pollStatus();
 
         const bool evdiOk = status_.evdiCount > 0;
-        // Requirements first, then the connection. Hovering the state line or the Start button lists them all.
+        // A missing tool or the virtual display keeps Start greyed out.
         QStringList missing;
         if (!status_.ffmpegOk) missing << "ffmpeg";
         if (!status_.adbOk) missing << "adb";
         if (!evdiOk) missing << "virtual display";
-        auto mark = [](bool ok, const QString& line) { return QString(ok ? "✔ " : "✘ ") + line; };
-        const QString checklist = QStringList{
-            mark(status_.ffmpegOk, status_.ffmpegOk ? "ffmpeg is installed"
-                                                    : "ffmpeg is missing. Install it with your package manager."),
-            mark(status_.adbOk, status_.adbOk ? "adb is installed"
-                                              : "adb (android-tools) is missing. Install it."),
-            mark(evdiOk, evdiOk ? "The virtual display is ready"
-                                : (status_.evdiCount < 0 ? "The EVDI kernel module is not loaded (install evdi/evdi-dkms)"
-                                                         : "The virtual display is not set up yet")),
-        }.join("\n");
-        // Beside Apply, always shown: the desktop's warning icon while a tool is missing, its tick when all is
-        // in place. Hovering it lists every requirement.
-        // The desktop's own icons, with room around them: a tick when ready, a warning when a tool is missing.
-        toolWarning_->setPixmap(QIcon::fromTheme(missing.isEmpty() ? "emblem-checked" : "dialog-warning").pixmap(22, 22));
-        toolWarning_->setToolTip(checklist);
-        setupButton_->setVisible(!evdiOk);
-        setupDetails_->setVisible(!evdiOk);
 
         toolsMissing_ = !missing.isEmpty();
         updateMainButton();
@@ -1227,7 +1212,7 @@ private:
     // middle. The card's corners follow the desktop's window corners (see windowCorners).
     void buildAbout() {
         aboutRounded_ = windowCorners() == WindowCorners::Rounded;
-        aboutOverlay_ = new QWidget(this);
+        aboutOverlay_ = new AboutScrim(this);
         aboutOverlay_->setObjectName("aboutOverlay");
         aboutOverlay_->setStyleSheet("#aboutOverlay { background: rgba(0, 0, 0, 120); }");
         aboutOverlay_->hide();
@@ -1272,7 +1257,7 @@ private:
                 [] { QDesktopServices::openUrl(QUrl("https://github.com/zakkyhidayat/Slate")); });
         auto* close = new QPushButton("Close");
         close->setDefault(true);
-        connect(close, &QPushButton::clicked, this, [this] { aboutOverlay_->hide(); });
+        connect(close, &QPushButton::clicked, this, [this] { hideAbout(); });
         buttons->addWidget(github);
         buttons->addStretch(1);
         buttons->addWidget(close);
@@ -1280,6 +1265,8 @@ private:
 
         column->addWidget(aboutCard_, 0, Qt::AlignCenter);
         column->addStretch(1);
+        aboutOverlay_->card = aboutCard_;
+        aboutOverlay_->dismiss = [this] { hideAbout(); };
         applyAboutTheme();
     }
 
@@ -1292,13 +1279,39 @@ private:
         aboutLogo_->setPixmap(logoPixmap(palette(), devicePixelRatioF(), 44));
     }
 
-    // Shows the About overlay over the settings window; Close, or Escape, hides it.
+    // Shows the About overlay over the settings window. The controls behind it are switched off, so keyboard focus
+    // stays on the card; Close, Escape or a press outside the card hides it again.
     void showAbout() {
         if (!aboutOverlay_) return;
+        refreshAboutCorners();
         aboutOverlay_->setGeometry(rect());
+        for (QObject* child : children()) {
+            auto* w = qobject_cast<QWidget*>(child);
+            if (!w || w == aboutOverlay_ || w->isWindow() || !w->isEnabled()) continue;
+            w->setEnabled(false);
+            disabledForAbout_ << w;
+        }
         aboutOverlay_->raise();
         aboutOverlay_->show();
         aboutOverlay_->setFocus();
+    }
+
+    void hideAbout() {
+        if (!aboutOverlay_) return;
+        aboutOverlay_->hide();
+        for (const QPointer<QWidget>& w : disabledForAbout_) {
+            if (w) w->setEnabled(true);
+        }
+        disabledForAbout_.clear();
+    }
+
+    // The desktop's corner setting is read again each time About opens, so a change made while Settings is open applies.
+    void refreshAboutCorners() {
+        aboutRounded_ = windowCorners() == WindowCorners::Rounded;
+        if (!aboutCard_) return;
+        const int inset = aboutRounded_ ? 28 : 22;
+        aboutCard_->layout()->setContentsMargins(inset, inset, inset, inset - 6);
+        applyAboutTheme();
     }
 
     // The one button: Start, Stop, or Restart when there are changes to apply to a running daemon. It is greyed out
@@ -1320,7 +1333,7 @@ private:
         } else {
             label = "Start";
             iconName = "media-playback-start";
-            if (toolsMissing_) tip = "Install the missing tools first. Hover the status icon for details.";
+            if (toolsMissing_) tip = "Install the missing tools first: ffmpeg, adb, or the virtual display.";
             else if (dirty) tip = "Checks the encoder, saves the settings and starts Slate. Devices connect when plugged in. (Ctrl+S)";
             else tip = "Starts Slate. Devices connect when plugged in.";
         }
@@ -1345,11 +1358,10 @@ private:
     void toggleDaemon() {
         if (status_.daemonRunning) {
             stopDaemon();
-            setMessage("Daemon stopped");
         } else {
             QString err;
             startDaemon(&err);
-            setMessage(err.isEmpty() ? "Daemon starting…" : err);
+            if (!err.isEmpty()) reportFailure("Slate did not start.", err);
         }
         QTimer::singleShot(700, this, &SettingsWindow::refreshStatus);
     }
@@ -1361,24 +1373,10 @@ private:
         }
     }
 
-    void runSystemSetup() {
-        const QString script =
-            "set -e; "
-            "echo 'options evdi initial_device_count=2' > /etc/modprobe.d/slate-evdi.conf; "
-            "printf 'evdi\\nuinput\\n' > /etc/modules-load.d/slate.conf; "
-            "modprobe evdi || true; modprobe uinput || true; "
-            "if [ \"$(cat /sys/devices/evdi/count 2>/dev/null || echo 0)\" = \"0\" ]; then echo 1 > /sys/devices/evdi/add; fi";
-        // pkexec asks for the password through the desktop's own dialog.
-        const int code = QProcess::execute("pkexec", {"sh", "-c", script});
-        setMessage(code == 0 ? "Virtual display set up" : "Setup was not completed");
-        refreshStatus();
-    }
-
     void setAutostart() {
         const bool on = autostart_->isChecked();
         const int code = QProcess::execute("systemctl", {"--user", on ? "enable" : "disable", "--now", "slate.service"});
-        setMessage(code == 0 ? (on ? "Autostart on." : "Autostart off.")
-                                    : "Could not change autostart");
+        if (code != 0) setMessage("Could not change autostart.");
         refreshStatus();
     }
 
@@ -1394,9 +1392,7 @@ private:
             if (ok) {
                 finishApply(true, encoder);
             } else {
-                finishApply(false, QString("Cannot use %1: %2\n\nSettings were not saved. The running daemon was "
-                                           "left unchanged.")
-                                       .arg(encoder, reason));
+                finishApply(false, QString("Cannot use %1: %2 Settings not saved.").arg(encoder, reason));
             }
         });
     }
@@ -1405,7 +1401,7 @@ private:
         busy_ = false;
         if (!ok) {
             startAfterApply_ = false;
-            setMessage("Encoder check failed — settings were not saved");
+            setMessage("Encoder unavailable. Settings not saved.");
             QMessageBox::warning(this, "Encoder unavailable", detail);
             updateDirty();
             return;
@@ -1417,7 +1413,7 @@ private:
         }
         QString err;
         if (!saveConfig(cfg_, &err)) {
-            setMessage(err);
+            reportFailure("Could not save the settings.", err);
             updateDirty();
             return;
         }
@@ -1427,16 +1423,14 @@ private:
             QTimer::singleShot(500, this, [this] {
                 QString startErr;
                 startDaemon(&startErr);
-                setMessage(startErr.isEmpty() ? "Settings saved — daemon restarted" : startErr);
+                if (!startErr.isEmpty()) reportFailure("Slate did not restart.", startErr);
                 refreshStatus();
             });
         } else if (startAfterApply_) {
             QString startErr;
             startDaemon(&startErr);
-            setMessage(startErr.isEmpty() ? "Settings saved — starting" : startErr);
+            if (!startErr.isEmpty()) reportFailure("Slate did not start.", startErr);
             QTimer::singleShot(700, this, &SettingsWindow::refreshStatus);
-        } else {
-            setMessage("Settings saved");
         }
         startAfterApply_ = false;
         updateDirty();
