@@ -39,14 +39,15 @@ body {
 }
 a { color: inherit; }
 img { max-width: 100%; display: block; }
-.wrap { width: min(1080px, 100% - 48px); margin: 0 auto; }
+.wrap { width: min(1120px, 100% - 48px); margin: 0 auto; }
 .skip { position: absolute; left: 12px; top: -60px; background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 8px; z-index: 10; }
 .skip:focus { top: 12px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
 header.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
 header.top img { height: 34px; width: auto; }
-nav { display: flex; align-items: center; gap: 22px; font-weight: 500; font-size: 15px; }
+nav { display: flex; align-items: center; gap: 24px; font-weight: 500; font-size: 15px; }
 nav a { text-decoration: none; color: var(--muted); }
 nav a:hover { color: var(--ink); }
 
@@ -56,16 +57,65 @@ nav a:hover { color: var(--ink); }
 .btn.ghost { border-color: var(--line); color: var(--ink); background: var(--surface); }
 .btn.ghost:hover { border-color: var(--muted); }
 .btn.small { padding: 8px 16px; font-size: 14px; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
-.hero { padding: 72px 0 48px; }
-.hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
-.eyebrow { font-weight: 700; font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
-h1 { font-size: clamp(36px, 5.2vw, 58px); line-height: 1.07; letter-spacing: -0.03em; margin: 0 0 20px; font-weight: 800; }
-.lead { font-size: 19px; color: var(--muted); margin: 0 0 30px; max-width: 34em; }
+.eyebrow { font-weight: 700; font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: var(--accent); margin: 0 0 16px; }
+h1 { font-size: clamp(38px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 22px; font-weight: 800; }
+h2 { font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.025em; line-height: 1.12; margin: 0 0 14px; font-weight: 800; }
+h3 { font-size: 19px; letter-spacing: -0.01em; margin: 0 0 6px; font-weight: 700; }
+.lead { font-size: 19px; color: var(--muted); margin: 0 0 32px; max-width: 34em; }
+.sub { color: var(--muted); margin: 0 0 40px; max-width: 40em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .note { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
+
+.hero { padding: 72px 0 0; }
+.hero-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 64px; align-items: center; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin: 56px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.facts div { padding-top: 18px; }
+.facts dt { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 0 0 6px; }
+.facts dd { margin: 0; font-weight: 600; font-size: 15.5px; line-height: 1.45; }
+
+section { padding: 96px 0; }
+section + section { border-top: 1px solid var(--line); }
+
+.shot { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); margin: 0; }
 .shot img { width: 100%; height: auto; display: block; }
+
+.points { list-style: none; counter-reset: p; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; }
+.points li { counter-increment: p; display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; padding: 28px 0 30px; border-top: 1px solid var(--line); }
+.points li::before { content: counter(p, decimal-leading-zero); font-weight: 700; font-size: 14px; color: var(--accent); padding-top: 4px; font-variant-numeric: tabular-nums; }
+.points p { margin: 0; color: var(--muted); font-size: 16px; }
+
+.two { display: grid; grid-template-columns: 1fr 1.15fr; gap: 72px; align-items: center; }
+.big { font-size: clamp(64px, 8.6vw, 112px); font-weight: 800; letter-spacing: -0.045em; line-height: .95; color: var(--accent); margin: 0; font-variant-numeric: tabular-nums; }
+.big-label { color: var(--muted); font-size: 16px; margin: 14px 0 0; }
+.stat { display: flex; gap: 48px; flex-wrap: wrap; margin: 40px 0 0; padding-top: 24px; border-top: 1px solid var(--line); }
+.stat strong { display: block; font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; font-weight: 800; }
+.stat span { color: var(--muted); font-size: 14.5px; }
+
+table.deps { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 15px; }
+table.deps th, table.deps td { text-align: left; padding: 14px 14px 14px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+table.deps th { font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+table.deps td:first-child { font-weight: 600; width: 30%; padding-right: 24px; }
+.deps-note { color: var(--muted); font-size: 14px; margin: 0 0 56px; max-width: 42em; }
+
+.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 0; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 52px 1fr; gap: 0 12px; padding: 28px 0; border-top: 1px solid var(--line); }
+.steps li::before { content: counter(s, decimal-leading-zero); font-weight: 700; font-size: 14px; color: var(--accent); padding-top: 4px; font-variant-numeric: tabular-nums; }
+.steps p { margin: 0; color: var(--muted); font-size: 16px; }
+.steps p + p, .steps pre { margin-top: 12px; }
+pre { margin: 0; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); overflow-x: auto; font: 500 13.5px/1.55 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); }
+code { font: 500 .9em ui-monospace, Menlo, Consolas, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 2px 6px; border-radius: 6px; }
+pre code { background: none; padding: 0; }
+
+.fork { max-width: 46em; }
+.fork p { margin: 0 0 16px; color: var(--muted); font-size: 17.5px; }
+.fork a { color: var(--ink); font-weight: 600; }
+
+footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
+footer a { color: var(--muted); }
+footer p { margin: 0; }
+
 /* Connect animation: the tablet waits, the cable is plugged in, then the tablet shows the PC's screen. */
 .connect { margin: 0; position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
 .connect-stage { position: relative; aspect-ratio: 16 / 10; }
@@ -83,55 +133,18 @@ h1 { font-size: clamp(36px, 5.2vw, 58px); line-height: 1.07; letter-spacing: -0.
 @keyframes c-draw { 0% { stroke-dashoffset: 1; } 25% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
 @keyframes c-live { 0%, 38% { opacity: 0; } 46%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
 @keyframes c-wait { 0%, 38% { opacity: 1; } 46%, 88% { opacity: 0; } 96%, 100% { opacity: 1; } }
-.shot { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
-
-section { padding: 64px 0; }
-section + section { border-top: 1px solid var(--line); }
-h2 { font-size: clamp(28px, 3.6vw, 38px); letter-spacing: -0.02em; line-height: 1.15; margin: 0 0 12px; font-weight: 800; }
-.sub { color: var(--muted); margin: 0 0 36px; max-width: 40em; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
-.card h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.01em; }
-.card p { margin: 0; color: var(--muted); font-size: 15.5px; }
-.card .dot { width: 36px; height: 36px; border-radius: 11px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); display: grid; place-items: center; margin-bottom: 16px; font-weight: 800; }
-
-.steps { counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 0; margin: 0; list-style: none; }
-.steps li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
-.steps li::before { content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--bg); font-weight: 800; margin-bottom: 14px; }
-.steps h3 { margin: 0 0 8px; font-size: 18px; }
-.steps p { margin: 0; color: var(--muted); font-size: 15.5px; }
-pre { margin: 12px 0 0; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); overflow-x: auto; font: 500 13.5px/1.55 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); }
-code { font: 500 .9em ui-monospace, Menlo, Consolas, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 2px 6px; border-radius: 6px; }
-pre code { background: none; padding: 0; }
-table.deps { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 15px; }
-table.deps th, table.deps td { text-align: left; padding: 10px 12px; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
-table.deps th { font-weight: 700; }
-.deps-note { color: var(--muted); font-size: 14px; margin: 0 0 36px; max-width: 40em; }
-
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
-.stat { display: flex; gap: 36px; flex-wrap: wrap; margin-top: 8px; }
-.stat strong { display: block; font-size: 44px; letter-spacing: -0.03em; line-height: 1; font-weight: 800; color: var(--accent); }
-.stat span { color: var(--muted); font-size: 14.5px; }
-.fork { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 36px; }
-.fork p { margin: 0 0 14px; color: var(--muted); }
-.fork p:last-child { margin: 0; }
-.fork a { color: var(--ink); font-weight: 600; }
-
-footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--muted); font-size: 14.5px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; justify-content: space-between; align-items: center; }
-footer a { color: var(--muted); }
-footer p { margin: 0; }
-
 @media (max-width: 900px) {
-  .hero .wrap, .two { grid-template-columns: 1fr; gap: 36px; }
-  .grid, .steps { grid-template-columns: 1fr 1fr; }
+  .hero-grid, .two { grid-template-columns: 1fr; gap: 44px; }
+  .facts { grid-template-columns: 1fr 1fr; gap: 24px 28px; }
+  .points { grid-template-columns: 1fr; }
+  section { padding: 72px 0; }
 }
 @media (max-width: 620px) {
-  .grid, .steps { grid-template-columns: 1fr; }
   nav a:not(.btn) { display: none; }
   .hero { padding-top: 40px; }
-  section { padding: 48px 0; }
-  .fork { padding: 24px; }
+  .facts { grid-template-columns: 1fr; }
+  section { padding: 56px 0; }
+  table.deps td:first-child { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -163,49 +176,57 @@ footer p { margin: 0; }
 </header>
 
 <main id="main">
-  <div class="hero">
+  <section class="hero" style="border-top:0">
     <div class="wrap">
-      <div>
-        <p class="eyebrow">For KDE Plasma on Linux</p>
-        <h1>A second screen from the tablet you already own.</h1>
-        <p class="lead">Slate turns an Android tablet or phone into a real extended display and a pressure-sensitive graphics tablet, over one USB cable. No Wi-Fi, no dummy HDMI plug, no cloud account.</p>
-        <div class="cta">
-          <a class="btn primary" href="#install">Install from source</a>
-          <a class="btn ghost" href="https://github.com/zakkyhidayat/Slate">View on GitHub</a>
-        </div>
-        <p class="note">Free software, GPL-3.0-or-later. A fork of <a href="https://github.com/majmichu1/UScreen">UScreen</a>.</p>
-      </div>
-      <figure class="connect" role="img" aria-label="Animation: the tablet waits for the PC, a USB cable connects it to the laptop, and the tablet then shows the PC's screen.">
-        <div class="connect-stage">
-          <div class="c-laptop">
-            <img src="screenshots/frame-laptop.png" alt="">
-            <img class="c-laptop-screen" src="screenshots/desktop-clean.png" alt="">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">For KDE Plasma on Linux</p>
+          <h1>A second screen from the tablet you already own.</h1>
+          <p class="lead">Slate turns an Android tablet or phone into a real extended display and a pressure-sensitive graphics tablet, over one USB cable. No Wi-Fi, no dummy HDMI plug, no cloud account.</p>
+          <div class="cta">
+            <a class="btn primary" href="#install">Install from source</a>
+            <a class="btn ghost" href="https://github.com/zakkyhidayat/Slate">View on GitHub</a>
           </div>
-          <svg class="c-cable" viewBox="0 0 1600 1000" aria-hidden="true"><path pathLength="1" d="M1036 800 C1100 820 1100 660 1160 660"/></svg>
-          <div class="c-tablet">
-            <img src="screenshots/frame-tablet.png" alt="">
-            <div class="c-tablet-screen">
-              <img class="c-wait" src="screenshots/tablet-waiting.png" alt="">
-              <img class="c-live" src="screenshots/desktop-clean.png" alt="">
+          <p class="note">Free software, GPL-3.0-or-later. A fork of <a href="https://github.com/majmichu1/UScreen">UScreen</a>.</p>
+        </div>
+        <figure class="connect" role="img" aria-label="Animation: the tablet waits for the PC, a USB cable connects it to the laptop, and the tablet then shows the PC's screen.">
+          <div class="connect-stage">
+            <div class="c-laptop">
+              <img src="screenshots/frame-laptop.png" alt="">
+              <img class="c-laptop-screen" src="screenshots/desktop-clean.png" alt="">
+            </div>
+            <svg class="c-cable" viewBox="0 0 1600 1000" aria-hidden="true"><path pathLength="1" d="M1036 800 C1100 820 1100 660 1160 660"/></svg>
+            <div class="c-tablet">
+              <img src="screenshots/frame-tablet.png" alt="">
+              <div class="c-tablet-screen">
+                <img class="c-wait" src="screenshots/tablet-waiting.png" alt="">
+                <img class="c-live" src="screenshots/desktop-clean.png" alt="">
+              </div>
             </div>
           </div>
-        </div>
-      </figure>
+        </figure>
+      </div>
+      <dl class="facts">
+        <div><dt>Connection</dt><dd>One USB cable</dd></div>
+        <div><dt>Encoders</dt><dd>VAAPI and NVENC, H.264 and HEVC</dd></div>
+        <div><dt>Input</dt><dd>Touch, and a pen with pressure, tilt and eraser</dd></div>
+        <div><dt>Desktop</dt><dd>KDE Plasma 6 on Wayland</dd></div>
+      </dl>
     </div>
-  </div>
+  </section>
 
   <section id="features">
     <div class="wrap">
       <h2>Built around one cable</h2>
       <p class="sub">Your desktop is encoded on the PC and shown on the tablet. Touch and pen come back to Linux as real input devices.</p>
-      <div class="grid">
-        <div class="card"><div class="dot">1</div><h3>A real second monitor</h3><p>A virtual display made by the EVDI kernel module. It shows up in your display settings, and you move windows onto it like any other monitor. It works as an extra screen, separate from your main display.</p></div>
-        <div class="card"><div class="dot">2</div><h3>Pen like a graphics tablet</h3><p>Pressure, tilt, eraser and stylus buttons reach Linux as a tablet device, so Krita, GIMP and Blender see one.</p></div>
-        <div class="card"><div class="dot">3</div><h3>Direct USB, nothing else</h3><p>The link is ADB over USB. Ports listen on loopback only and are guarded by a per-session token. No telemetry.</p></div>
-        <div class="card"><div class="dot">4</div><h3>Settings live on the device</h3><p>Resolution, rotation, sharpness, bitrate and frame rate are set in the app, each with a short explanation. Tablets and phones both work.</p></div>
-        <div class="card"><div class="dot">5</div><h3>Portrait, landscape or auto</h3><p>The virtual display is built at the right shape, so the desktop stands upright without stretching, and auto follows how you hold it.</p></div>
-        <div class="card"><div class="dot">6</div><h3>KDE decides the layout</h3><p>Slate only switches the screen on. You place it and set its scale in KDE's display settings, which the settings window opens with one button.</p></div>
-      </div>
+      <ol class="points">
+        <li><div><h3>A real second monitor</h3><p>A virtual display made by the EVDI kernel module. It shows up in your display settings, and you move windows onto it like any other monitor. It works as an extra screen, separate from your main display.</p></div></li>
+        <li><div><h3>Pen like a graphics tablet</h3><p>Pressure, tilt, eraser and stylus buttons reach Linux as a tablet device, so Krita, GIMP and Blender see one.</p></div></li>
+        <li><div><h3>Direct USB, nothing else</h3><p>The link is ADB over USB. Ports listen on loopback only and are guarded by a per-session token. No telemetry.</p></div></li>
+        <li><div><h3>Settings live on the device</h3><p>Resolution, rotation, sharpness, bitrate and frame rate are set in the app, each with a short explanation. Tablets and phones both work.</p></div></li>
+        <li><div><h3>Portrait, landscape or auto</h3><p>The virtual display is built at the right shape, so the desktop stands upright without stretching, and auto follows how you hold it.</p></div></li>
+        <li><div><h3>KDE decides the layout</h3><p>Slate only switches the screen on. You place it and set its scale in KDE's display settings, which the settings window opens with one button.</p></div></li>
+      </ol>
     </div>
   </section>
 
@@ -213,14 +234,16 @@ footer p { margin: 0; }
     <div class="wrap two">
       <div>
         <h2>Low latency for drawing</h2>
-        <p class="sub" style="margin-bottom:24px">Hardware encoding through VAAPI or NVENC, with H.264 and HEVC (including 10-bit). The tablet's decoder is most of the delay; the USB hop is a few milliseconds.</p>
+        <p class="sub" style="margin-bottom:0">Hardware encoding through VAAPI or NVENC, with H.264 and HEVC (including 10-bit). The tablet's decoder is most of the delay; the USB hop is a few milliseconds.</p>
+        <p class="big" style="margin-top:40px">26–28 ms</p>
+        <p class="big-label">median, encode to display</p>
         <div class="stat">
-          <div><strong>26–28 ms</strong><span>median, encode to display</span></div>
           <div><strong>HEVC</strong><span>VAAPI, 2560 × 1600</span></div>
+          <div><strong>1 laptop, 1 tablet</strong><span>measured over USB</span></div>
         </div>
         <p class="note">One laptop (Intel Iris Xe) and one tablet, measured over USB: a single data point.</p>
       </div>
-      <figure class="shot" style="margin:0">
+      <figure class="shot">
         <img src="screenshots/mockup-thinkpad-x13.png" width="972" height="730" alt="The Slate settings window on a ThinkPad X13 running KDE Plasma, with the encoder, colour depth and behaviour options">
       </figure>
     </div>
@@ -231,9 +254,7 @@ footer p { margin: 0; }
       <h2>Install from source</h2>
       <p class="sub">Slate has no packaged releases yet, so you build it on the machine that will run it. Install the packages for your distribution first, then build. You also need Rust and Qt 6 (Widgets and Network).</p>
       <table class="deps">
-        <thead>
-          <tr><th>Distribution</th><th>Install these first</th></tr>
-        </thead>
+        <thead><tr><th>Distribution</th><th>Install these first</th></tr></thead>
         <tbody>
           <tr><td>openSUSE Tumbleweed</td><td><code>ffmpeg</code> from Packman, because the OSS build has no VAAPI H.264 encoder. Also <code>android-tools</code>, <code>evdi</code>, <code>evdi-devel</code> and <code>libevdi1</code>.</td></tr>
           <tr><td>Arch, CachyOS, EndeavourOS</td><td><code>ffmpeg</code> and <code>android-tools</code>, plus <code>evdi-dkms</code> from the AUR.</td></tr>
@@ -243,37 +264,42 @@ footer p { margin: 0; }
         </tbody>
       </table>
       <p class="deps-note">Only openSUSE Tumbleweed has been checked end to end. The other rows come from the installer script and are not tested yet.</p>
+
       <ol class="steps">
         <li>
-          <h3>Build the Linux side</h3>
-          <p>One-time setup loads the kernel modules at boot, then the build installs into your home folder.</p>
-<pre><code>git clone https://github.com/zakkyhidayat/Slate.git
+          <div>
+            <h3>Build the Linux side</h3>
+            <p>One-time setup loads the kernel modules at boot, then the build installs into your home folder. Then install the udev rule that lets Slate open <code>/dev/uinput</code>; the pen and touch need it. See the installation guide for the two commands.</p>
+            <pre><code>git clone https://github.com/zakkyhidayat/Slate.git
 cd Slate
 make setup-system
 make install</code></pre>
+          </div>
         </li>
         <li>
-          <h3>Install the Android app</h3>
-          <p>With USB debugging turned on, build and install the app with the Android SDK and JDK 17.</p>
-<pre><code>make android-install</code></pre>
+          <div>
+            <h3>Install the Android app</h3>
+            <p>With USB debugging turned on, build and install the app with the Android SDK and JDK 17.</p>
+            <pre><code>make android-install</code></pre>
+          </div>
         </li>
         <li>
-          <h3>Plug in</h3>
-          <p>The daemon forwards the ports, opens the app and the device shows up as a monitor. If something is off, run <code>slate doctor</code>.</p>
-<pre><code>slate doctor</code></pre>
+          <div>
+            <h3>Plug in</h3>
+            <p>The daemon forwards the ports, opens the app and the device shows up as a monitor. If something is off, run <code>slate doctor</code>.</p>
+            <pre><code>slate doctor</code></pre>
+          </div>
         </li>
       </ol>
     </div>
   </section>
 
   <section id="fork">
-    <div class="wrap">
-      <div class="fork">
-        <h2>A fork of UScreen</h2>
-        <p>Slate began as a fork of <a href="https://github.com/majmichu1/UScreen">UScreen</a> by majmichu1, which is MIT licensed. The architecture is theirs: an EVDI display, an ffmpeg encoder, an adb transport, a Qt settings window and an Android app.</p>
-        <p>Slate changes the name, moves the stream settings onto the device, adds portrait and auto rotation, HEVC on Intel and AMD graphics, a smaller settings window and a new look, and leaves screen placement to KDE. Credit for everything else goes to UScreen and its contributors.</p>
-        <p>Slate's own changes are GPL-3.0-or-later. The original MIT notice stays with the code that came from UScreen. <a href="https://github.com/zakkyhidayat/Slate#what-changed-from-uscreen">See the full list of differences</a>.</p>
-      </div>
+    <div class="wrap fork">
+      <h2>A fork of UScreen</h2>
+      <p>Slate began as a fork of UScreen by majmichu1, which is MIT licensed. The architecture is theirs: an EVDI display, an ffmpeg encoder, an adb transport, a Qt settings window and an Android app.</p>
+      <p>Slate changes the name, moves the stream settings onto the device, adds portrait and auto rotation, HEVC on Intel and AMD graphics, a smaller settings window and a new look, and leaves screen placement to KDE. Credit for everything else goes to UScreen and its contributors.</p>
+      <p>Slate's own changes are GPL-3.0-or-later. The original MIT notice stays with the code that came from UScreen. <a href="https://github.com/zakkyhidayat/Slate#what-changed-from-uscreen">See the full list of differences</a>.</p>
     </div>
   </section>
 </main>
@@ -281,11 +307,7 @@ make install</code></pre>
 <footer>
   <div class="wrap">
     <p>Slate, free software under GPL-3.0-or-later.</p>
-    <p>
-      <a href="https://github.com/zakkyhidayat/Slate">Source</a> ·
-      <a href="https://github.com/zakkyhidayat/Slate/issues">Issues</a> ·
-      <a href="https://github.com/zakkyhidayat/Slate/blob/main/LICENSE">License</a>
-    </p>
+    <p><a href="https://github.com/zakkyhidayat/Slate">Source</a> · <a href="https://github.com/zakkyhidayat/Slate/issues">Issues</a> · <a href="https://github.com/zakkyhidayat/Slate/blob/main/LICENSE">License</a></p>
     <p>Set in Plus Jakarta Sans (SIL Open Font License).</p>
   </div>
 </footer>
