@@ -65,7 +65,9 @@ h1 { font-size: clamp(36px, 5.2vw, 58px); line-height: 1.07; letter-spacing: -0.
 .lead { font-size: 19px; color: var(--muted); margin: 0 0 30px; max-width: 34em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .note { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
-.shot img { width: 100%; height: auto; }
+.shot img { width: 100%; height: auto; display: block; transform-origin: 50% 50%; transition: transform 320ms cubic-bezier(.2, .7, .2, 1); }
+/* Hover zooms the picture in its frame so the app text reads; the frame itself never moves. Pointer devices only. */
+@media (hover: hover) and (pointer: fine) { .shot:hover img { transform: scale(1.12); } }
 .shot { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
 
 section { padding: 64px 0; }
@@ -116,7 +118,7 @@ footer p { margin: 0; }
   section { padding: 48px 0; }
   .fork { padding: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .shot img { transition: none; } .shot:hover img { transform: none; } }
 </style>
 </head>
 <body>
