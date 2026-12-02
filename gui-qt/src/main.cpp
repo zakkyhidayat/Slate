@@ -662,11 +662,16 @@ protected:
                                     area.height() / std::max(1.0, bounds.height()));
         const QPointF origin = area.center() - fit * bounds.center();
 
+        int tabletNumber = 0;
         for (int i = 0; i < screens_.size(); ++i) {
             const ScreenGeometry& screen = screens_[i];
             const QRectF r(origin + fit * real[i].topLeft(), fit * real[i].size());
             const bool tablet = !screen.panel && tabletPixels_.isValid() && screen.size == QSizeF(tabletPixels_);
-            const QString name = screen.panel ? "Built-in Screen" : tablet ? kTabletName : screen.name;
+            // The tablets are named as the host names them in their EDID: "SLE Slate 1", "SLE Slate 2", ...
+            if (tablet) ++tabletNumber;
+            const QString name = screen.panel ? "Built-in Screen"
+                                 : tablet     ? QString("%1 %2").arg(kTabletName).arg(tabletNumber)
+                                              : screen.name;
             drawMonitor(painter, r, tablet, screen.panel ? 1 : 2, name, screenInfo(screen));
         }
     }

@@ -110,8 +110,12 @@ pub fn make_edid_sized(
     // === Monitor name descriptor (bytes 90-107) ===
     let i = 90;
     edid[i + 3] = 0xFC;
-    let name = b"Slate\n       ";
-    edid[i + 5..i + 5 + 13].copy_from_slice(&name[..13]);
+    // "Slate 1", "Slate 2", ...: one name per slot, so two tablets can be told apart in the display settings.
+    // The descriptor holds 13 bytes: the text, a newline, then spaces.
+    let mut name = format!("Slate {}\n", instance + 1).into_bytes();
+    name.truncate(13);
+    name.resize(13, b' ');
+    edid[i + 5..i + 5 + 13].copy_from_slice(&name);
 
     // === Range limits descriptor (bytes 108-125) ===
     let i = 108;
@@ -141,7 +145,7 @@ pub fn make_edid(width: u32, height: u32, refresh: u32) -> Vec<u8> {
 /// Bumped whenever the generator changes. It is part of the cache filename so
 /// that fixing a bug here actually reaches existing installs — without it, a
 /// stale file from a previous version would be reused forever.
-const EDID_GENERATION: u32 = 3;
+const EDID_GENERATION: u32 = 4;
 
 /// Write (or reuse) a generated EDID for this mode and return its path.
 pub fn ensure_edid_sized(
@@ -217,6 +221,15 @@ mod tests {
             assert_eq!((h_act, v_act), (w, h));
         }
     }
+    #[test]
+    fn each_slot_has_its_own_monitor_name() {
+        for instance in 0..4 {
+            let edid = make_edid_sized(2560, 1600, 60, 227, 142, instance);
+            let name = String::from_utf8_lossy(&edid[95..108]).trim_end().to_string();
+            assert_eq!(name, format!("Slate {}", instance + 1));
+        }
+    }
+
     #[test]
     fn identical_tablet_modes_have_distinct_slot_identities() {
         for instance in 0..3 {
