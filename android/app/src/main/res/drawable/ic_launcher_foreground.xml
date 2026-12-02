@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- UScreen adaptive foreground: the desktop logo (uscreen_logo_v11) as a vector,
+<!-- Slate adaptive foreground: the desktop logo (slate_logo_v11) as a vector,
      scaled so its farthest point sits on the 66dp safe-zone circle of the 108dp canvas. Semi bold weight. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"

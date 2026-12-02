@@ -1,6 +1,6 @@
 # Compatibility
 
-What UScreen has actually been run on. Rows come from the maintainer and from
+What Slate has actually been run on. Rows come from the maintainer and from
 [compatibility reports](https://github.com/majmichu1/UScreen/issues?q=label%3Acompatibility);
 please add yours.
 
@@ -53,13 +53,13 @@ Requirements that follow from the design:
   [#4](https://github.com/majmichu1/UScreen/issues/4).
 - **Other desktops** (Sway, COSMIC, other wlroots compositors): the virtual display and the stream
   work wherever EVDI does, but output placement and input mapping are not
-  automated — assign the "UScreen Pen"/"UScreen Touch" devices to the UScreen
+  automated — assign the "Slate Pen"/"Slate Touch" devices to the Slate
   output in your desktop's settings. Reports welcome.
 - **Mapping the pen by hand**, where the daemon cannot: KDE, System Settings →
-  Drawing Tablet → "UScreen Pen" → Output, then Touchscreen for "UScreen
+  Drawing Tablet → "Slate Pen" → Output, then Touchscreen for "Slate
   Touch". GNOME, Settings → Wacom Tablet → Map to Monitor. On X11,
-  `xinput map-to-output "UScreen Pen" DVI-I-1` (and the same for
-  "UScreen Touch"), with the output name from `xrandr`.
+  `xinput map-to-output "Slate Pen" DVI-I-1` (and the same for
+  "Slate Touch"), with the output name from `xrandr`.
 - **NVIDIA** uses NVENC; **AMD/Intel** use VAAPI (`h264_vaapi`); anything can
   fall back to `libx264` on the CPU.
 - The evdi kernel module must be available: in the image (Bazzite, Nobara),
@@ -82,7 +82,7 @@ Requirements that follow from the design:
 
 Any Android 8.1+ device with a hardware H.264 decoder should work — the app
 reports its own panel size and the virtual display is generated to match.
-HEVC is optional and only worth enabling where `uscreen doctor` reports a
+HEVC is optional and only worth enabling where `slate doctor` reports a
 hardware HEVC decoder.
 
 ## Not supported

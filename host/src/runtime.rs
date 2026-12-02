@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::PathBuf;
 
-/// `$XDG_RUNTIME_DIR/uscreen`, created 0700. Falls back to `~/.cache/uscreen`
+/// `$XDG_RUNTIME_DIR/slate`, created 0700. Falls back to `~/.cache/slate`
 /// when the session has no runtime dir (a plain SSH login, for instance).
 pub fn runtime_dir() -> PathBuf {
     // /run/user/<uid> next: the daemon under systemd and a `doctor` run from
@@ -26,7 +26,7 @@ pub fn runtime_dir() -> PathBuf {
             let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
             PathBuf::from(home).join(".cache")
         });
-    let dir = base.join("uscreen");
+    let dir = base.join("slate");
     if !dir.is_dir() {
         let _ = std::fs::DirBuilder::new()
             .recursive(true)

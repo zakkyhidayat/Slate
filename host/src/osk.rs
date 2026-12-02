@@ -1,4 +1,4 @@
-//! Suppressing the desktop's on-screen keyboard while uscreen is running.
+//! Suppressing the desktop's on-screen keyboard while slate is running.
 //!
 //! The tablet's touch device is a genuine touchscreen as far as the desktop is
 //! concerned, so KDE offers the virtual keyboard whenever a text field takes
@@ -25,7 +25,7 @@ const MODE_MANUAL: &str = "0";
 
 fn state_path() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
-    PathBuf::from(home).join(".local/share/uscreen/osk-restore")
+    PathBuf::from(home).join(".local/share/slate/osk-restore")
 }
 
 async fn get_mode() -> Option<String> {
@@ -65,7 +65,7 @@ pub async fn disable() {
     }
 
     if set_mode(MODE_MANUAL).await {
-        info!("On-screen keyboard suppressed while uscreen runs");
+        info!("On-screen keyboard suppressed while slate runs");
     }
 }
 

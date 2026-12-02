@@ -1,4 +1,4 @@
-package com.uscreen;
+package com.slate;
 
 import java.lang.reflect.Field;
 import java.util.List;

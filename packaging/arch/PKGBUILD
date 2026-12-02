@@ -1,21 +1,21 @@
-# Maintainer: majmichu1
-pkgname=uscreen
+# Maintainer: Zakky Hidayat <93268831+zakkyhidayat@users.noreply.github.com>
+pkgname=slate
 pkgver=1.2.15
 pkgrel=1
 pkgdesc="Use an Android tablet as a USB second display and graphics tablet (KDE Wayland)"
 arch=('x86_64')
-url="https://github.com/majmichu1/UScreen"
+url="https://github.com/zakkyhidayat/slate"
 license=('MIT')
 depends=('evdi-dkms' 'ffmpeg' 'android-tools' 'qt6-base')
 makedepends=('cargo' 'cmake' 'gcc' 'pkgconf' 'libdrm')
-install=uscreen.install
+install=slate.install
 _evdi=v1.15.0
-source=("$pkgname-$pkgver.tar.gz::https://github.com/majmichu1/UScreen/archive/refs/tags/v$pkgver.tar.gz"
+source=("$pkgname-$pkgver.tar.gz::https://github.com/zakkyhidayat/slate/archive/refs/tags/v$pkgver.tar.gz"
         "evdi-$_evdi.tar.gz::https://github.com/DisplayLink/evdi/archive/refs/tags/$_evdi.tar.gz")
 sha256sums=('SKIP' 'SKIP')
 
 build() {
-  cd "UScreen-$pkgver"
+  cd "Slate-$pkgver"
   cargo build --release --locked --manifest-path host/Cargo.toml
   cmake -S gui-qt -B gui-qt/build -DCMAKE_BUILD_TYPE=Release
   cmake --build gui-qt/build
@@ -27,20 +27,20 @@ build() {
 }
 
 package() {
-  cd "UScreen-$pkgver"
-  install -Dm755 target/release/uscreen     "$pkgdir/usr/bin/uscreen"
-  install -Dm755 gui-qt/build/uscreen-gui   "$pkgdir/usr/bin/uscreen-gui"
-  install -Dm755 host/evdi/evdi_helper      "$pkgdir/usr/lib/uscreen/evdi_helper"
-  install -Dm755 "$srcdir/evdi-${_evdi#v}/library/libevdi.so.1.15.0" "$pkgdir/usr/lib/uscreen/libevdi.so.1.15.0"
-  ln -sf libevdi.so.1.15.0 "$pkgdir/usr/lib/uscreen/libevdi.so.1"
-  install -Dm644 scripts/uscreen.desktop    "$pkgdir/usr/share/applications/uscreen.desktop"
-  install -Dm644 packaging/icons/uscreen.svg     "$pkgdir/usr/share/icons/hicolor/scalable/apps/uscreen.svg"
-  install -Dm644 packaging/icons/uscreen-pen.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/uscreen-pen.svg"
-  install -Dm644 packaging/icons/uscreen-symbolic.svg "$pkgdir/usr/share/icons/hicolor/symbolic/apps/uscreen-symbolic.svg"
-  install -Dm644 packaging/icons/uscreen-pen-symbolic.svg "$pkgdir/usr/share/icons/hicolor/symbolic/apps/uscreen-pen-symbolic.svg"
-  install -Dm644 packaging/uscreen.service  "$pkgdir/usr/lib/systemd/user/uscreen.service"
-  install -Dm644 packaging/uscreen-evdi.conf "$pkgdir/usr/lib/modprobe.d/uscreen-evdi.conf"
-  install -Dm644 packaging/uscreen-modules.conf "$pkgdir/usr/lib/modules-load.d/uscreen.conf"
-  install -Dm644 packaging/60-uscreen-uinput.rules "$pkgdir/usr/lib/udev/rules.d/60-uscreen-uinput.rules"
+  cd "Slate-$pkgver"
+  install -Dm755 target/release/slate     "$pkgdir/usr/bin/slate"
+  install -Dm755 gui-qt/build/slate-gui   "$pkgdir/usr/bin/slate-gui"
+  install -Dm755 host/evdi/evdi_helper      "$pkgdir/usr/lib/slate/evdi_helper"
+  install -Dm755 "$srcdir/evdi-${_evdi#v}/library/libevdi.so.1.15.0" "$pkgdir/usr/lib/slate/libevdi.so.1.15.0"
+  ln -sf libevdi.so.1.15.0 "$pkgdir/usr/lib/slate/libevdi.so.1"
+  install -Dm644 scripts/slate.desktop    "$pkgdir/usr/share/applications/slate.desktop"
+  install -Dm644 packaging/icons/slate.svg     "$pkgdir/usr/share/icons/hicolor/scalable/apps/slate.svg"
+  install -Dm644 packaging/icons/slate-pen.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/slate-pen.svg"
+  install -Dm644 packaging/icons/slate-symbolic.svg "$pkgdir/usr/share/icons/hicolor/symbolic/apps/slate-symbolic.svg"
+  install -Dm644 packaging/icons/slate-pen-symbolic.svg "$pkgdir/usr/share/icons/hicolor/symbolic/apps/slate-pen-symbolic.svg"
+  install -Dm644 packaging/slate.service  "$pkgdir/usr/lib/systemd/user/slate.service"
+  install -Dm644 packaging/slate-evdi.conf "$pkgdir/usr/lib/modprobe.d/slate-evdi.conf"
+  install -Dm644 packaging/slate-modules.conf "$pkgdir/usr/lib/modules-load.d/slate.conf"
+  install -Dm644 packaging/60-slate-uinput.rules "$pkgdir/usr/lib/udev/rules.d/60-slate-uinput.rules"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE" 2>/dev/null || true
 }

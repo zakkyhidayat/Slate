@@ -1,9 +1,9 @@
-// UScreen settings window, Qt 6 Widgets.
+// Slate settings window, Qt 6 Widgets.
 //
 // Nothing here is themed by hand: Qt takes the style, colours, fonts and icons
 // from the desktop, so under Plasma this is a Breeze window like any other KDE
 // settings page. The window talks to the daemon only through its own commands
-// (`uscreen start|stop|check-encoder`) and the config file.
+// (`slate start|stop|check-encoder`) and the config file.
 
 #include <QApplication>
 #include <QCheckBox>
@@ -74,18 +74,29 @@ const int kMinFps = 10, kMaxFps = 90;
 const int kMinQuality = 12, kMaxQuality = 32;
 
 QString homeDir() { return QDir::homePath(); }
-QString configPath() { return homeDir() + "/.config/uscreen/config.toml"; }
-QString pidPath() { return homeDir() + "/.local/share/uscreen/uscreen.pid"; }
-QString logPath() { return homeDir() + "/.local/share/uscreen/daemon.log"; }
+// Slate was called UScreen. The first time it runs, the old config folder is copied across, so settings and the
+// tablet pairing survive the rename. The old folder is left where it was.
+void migrateLegacyConfig() {
+    const QDir oldDir(QDir::homePath() + "/.config/uscreen");
+    const QString newPath = QDir::homePath() + "/.config/slate";
+    if (QDir(newPath).exists() || !oldDir.exists()) return;
+    QDir().mkpath(newPath);
+    const QStringList names = oldDir.entryList(QDir::Files);
+    for (const QString& name : names) QFile::copy(oldDir.filePath(name), newPath + "/" + name);
+}
+
+QString configPath() { return homeDir() + "/.config/slate/config.toml"; }
+QString pidPath() { return homeDir() + "/.local/share/slate/slate.pid"; }
+QString logPath() { return homeDir() + "/.local/share/slate/daemon.log"; }
 
 // The daemon binary: the copy in ~/.local/bin first (what `make install` puts
 // there), then the one next to this window, then PATH.
 QString findDaemon() {
-    const QString local = homeDir() + "/.local/bin/uscreen";
+    const QString local = homeDir() + "/.local/bin/slate";
     if (QFile::exists(local)) return local;
-    const QString sibling = QCoreApplication::applicationDirPath() + "/uscreen";
+    const QString sibling = QCoreApplication::applicationDirPath() + "/slate";
     if (QFile::exists(sibling)) return sibling;
-    return QStandardPaths::findExecutable("uscreen");
+    return QStandardPaths::findExecutable("slate");
 }
 
 // ----- config.toml -----
@@ -310,7 +321,7 @@ Status pollStatus() {
 
     s.ffmpegOk = !QStandardPaths::findExecutable("ffmpeg").isEmpty();
     s.adbOk = !QStandardPaths::findExecutable("adb").isEmpty();
-    s.autostart = runCapture("systemctl", {"--user", "is-enabled", "uscreen.service"}).trimmed() == "enabled";
+    s.autostart = runCapture("systemctl", {"--user", "is-enabled", "slate.service"}).trimmed() == "enabled";
 
     const QStringList pidLines = readLines(pidPath());
     if (!pidLines.isEmpty()) {
@@ -348,7 +359,7 @@ Status pollStatus() {
 void startDaemon(QString* error) {
     const QString bin = findDaemon();
     if (bin.isEmpty()) {
-        *error = "uscreen binary not found — run `make install`";
+        *error = "slate binary not found — run `make install`";
         return;
     }
     QDir().mkpath(QFileInfo(logPath()).absolutePath());
@@ -388,7 +399,7 @@ QString encoderNote(const QString& e) {
 // same ffmpeg the daemon uses. Falls back to this program's environment.
 QProcessEnvironment daemonEnvironment() {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    const QString unit = runCapture("systemctl", {"--user", "show", "uscreen.service", "-p", "Environment", "--value"});
+    const QString unit = runCapture("systemctl", {"--user", "show", "slate.service", "-p", "Environment", "--value"});
     for (const QString& pair : unit.simplified().split(' ')) {
         const int eq = pair.indexOf('=');
         if (eq > 0) env.insert(pair.left(eq), pair.mid(eq + 1));
@@ -401,7 +412,7 @@ void probeEncoder(QObject* parent, const QString& encoder, const QString& vaapi,
                   std::function<void(bool, QString)> done) {
     const QString bin = findDaemon();
     if (bin.isEmpty()) {
-        done(false, "uscreen binary not found — run `make install`");
+        done(false, "slate binary not found — run `make install`");
         return;
     }
     auto* probe = new QProcess(parent);
@@ -430,17 +441,17 @@ QImage embeddedIcon(const char* name) {
 // desktop recolours to match its panel; the others are fixed pictures.
 QIcon trayIconFor(const QString& style) {
     auto picture = [](const char* name) { return QIcon(QPixmap::fromImage(embeddedIcon(name))); };
-    if (style == "dark") return picture("uscreen-mono-dark-64.rgba");
-    if (style == "light") return picture("uscreen-mono-light-64.rgba");
-    if (style == "original") return QIcon::fromTheme("uscreen", picture("uscreen-64.rgba"));
-    const QIcon themed = QIcon::fromTheme("uscreen-symbolic");
-    return themed.isNull() ? picture("uscreen-mono-dark-64.rgba") : themed;
+    if (style == "dark") return picture("slate-mono-dark-64.rgba");
+    if (style == "light") return picture("slate-mono-light-64.rgba");
+    if (style == "original") return QIcon::fromTheme("slate", picture("slate-64.rgba"));
+    const QIcon themed = QIcon::fromTheme("slate-symbolic");
+    return themed.isNull() ? picture("slate-mono-dark-64.rgba") : themed;
 }
 
 // The program's icon: the installed theme icon, or the built-in picture.
 QIcon appIcon() {
-    const QIcon themed = QIcon::fromTheme("uscreen");
-    return themed.isNull() ? QIcon(QPixmap::fromImage(embeddedIcon("uscreen-64.rgba"))) : themed;
+    const QIcon themed = QIcon::fromTheme("slate");
+    return themed.isNull() ? QIcon(QPixmap::fromImage(embeddedIcon("slate-64.rgba"))) : themed;
 }
 
 // The view colour of the active KDE colour scheme (white in light, dark in dark).
@@ -461,7 +472,7 @@ QColor kdeViewColor(const QPalette& fallback) {
 
 // Window and tray preferences belong to this program, not to the daemon, which
 // rewrites the config file without knowing about them.
-QSettings uiSettings() { return QSettings(QStringLiteral("uscreen"), QStringLiteral("uscreen-gui")); }
+QSettings uiSettings() { return QSettings(QStringLiteral("slate"), QStringLiteral("slate-gui")); }
 
 }  // namespace
 
@@ -524,7 +535,7 @@ int recommendedPercent(const QSizeF& pixels, const QSizeF& mm) {
 }
 
 // The name KDE shows for the tablet: its EDID maker and model.
-const char* const kTabletName = "USC UScreen";
+const char* const kTabletName = "SLE Slate";
 
 // The three facts a screen is known by: its diagonal in inches, its resolution and its scale.
 QString screenInfo(const ScreenGeometry& screen) {
@@ -742,6 +753,7 @@ public:
         // A fixed size: the window does not resize. Its content scrolls instead.
         setFixedSize(640, 700);
 
+        migrateLegacyConfig();
         cfg_ = loadConfig();
         saved_ = cfg_;
         buildUi();
@@ -988,7 +1000,7 @@ private:
         });
         conn->addRow(fieldLabel("Android device(s) at once:"), row(tablets_, infoButton(
                          "Each tablet becomes its own screen. More than one needs that many EVDI devices "
-                         "(see uscreen doctor).")));
+                         "(see slate doctor).")));
         sections_ << connBox;
 
         // ----- Screen (streaming only) -----
@@ -1463,8 +1475,8 @@ private:
     void runSystemSetup() {
         const QString script =
             "set -e; "
-            "echo 'options evdi initial_device_count=2' > /etc/modprobe.d/uscreen-evdi.conf; "
-            "printf 'evdi\\nuinput\\n' > /etc/modules-load.d/uscreen.conf; "
+            "echo 'options evdi initial_device_count=2' > /etc/modprobe.d/slate-evdi.conf; "
+            "printf 'evdi\\nuinput\\n' > /etc/modules-load.d/slate.conf; "
             "modprobe evdi || true; modprobe uinput || true; "
             "if [ \"$(cat /sys/devices/evdi/count 2>/dev/null || echo 0)\" = \"0\" ]; then echo 1 > /sys/devices/evdi/add; fi";
         // pkexec asks for the password through the desktop's own dialog.
@@ -1475,7 +1487,7 @@ private:
 
     void setAutostart() {
         const bool on = autostart_->isChecked();
-        const int code = QProcess::execute("systemctl", {"--user", on ? "enable" : "disable", "--now", "uscreen.service"});
+        const int code = QProcess::execute("systemctl", {"--user", on ? "enable" : "disable", "--now", "slate.service"});
         setMessage(code == 0 ? (on ? "Autostart on." : "Autostart off.")
                                     : "Could not change autostart");
         refreshStatus();
@@ -1539,9 +1551,9 @@ int main(int argc, char* argv[]) {
     // The tray and window pictures (icons.qrc) are registered before any use.
     Q_INIT_RESOURCE(icons);
     QApplication app(argc, argv);
-    app.setApplicationName("uscreen-gui");
+    app.setApplicationName("slate-gui");
     app.setApplicationDisplayName("Slate");
-    app.setDesktopFileName("uscreen");
+    app.setDesktopFileName("slate");
     // The window decides when the program ends: see closeEvent.
     app.setQuitOnLastWindowClosed(false);
     SettingsWindow w;

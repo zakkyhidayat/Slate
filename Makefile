@@ -6,7 +6,7 @@ CARGO = cargo
 CC = gcc
 ADB = adb
 BIN_DIR = ${HOME}/.local/bin
-DATA_DIR = ${HOME}/.local/share/uscreen
+DATA_DIR = ${HOME}/.local/share/slate
 
 all: build
 
@@ -19,36 +19,36 @@ build-helper:
 build-gui:
 	cmake -S gui-qt -B gui-qt/build -DCMAKE_BUILD_TYPE=Release
 	cmake --build gui-qt/build --parallel
-	@echo "✓ GUI: gui-qt/build/uscreen-gui"
+	@echo "✓ GUI: gui-qt/build/slate-gui"
 
 build: build-helper build-gui
 	$(CARGO) build --release
-	@echo "✓ Binaries: $(PWD)/target/release/uscreen and gui-qt/build/uscreen-gui"
+	@echo "✓ Binaries: $(PWD)/target/release/slate and gui-qt/build/slate-gui"
 
 install: build edid
 	mkdir -p $(BIN_DIR) $(DATA_DIR)/edid
 	# rm first: cp into a running binary fails with "text file busy"
-	rm -f $(BIN_DIR)/uscreen $(BIN_DIR)/uscreen-gui $(BIN_DIR)/evdi_helper
-	cp target/release/uscreen $(BIN_DIR)/uscreen
-	cp gui-qt/build/uscreen-gui $(BIN_DIR)/uscreen-gui
+	rm -f $(BIN_DIR)/slate $(BIN_DIR)/slate-gui $(BIN_DIR)/evdi_helper
+	cp target/release/slate $(BIN_DIR)/slate
+	cp gui-qt/build/slate-gui $(BIN_DIR)/slate-gui
 	cp host/evdi/evdi_helper $(BIN_DIR)/evdi_helper
 	cp edid/s9ultra.bin $(DATA_DIR)/edid/
-	@echo "✓ Installed to $(BIN_DIR)/uscreen, $(BIN_DIR)/uscreen-gui and $(BIN_DIR)/evdi_helper"
+	@echo "✓ Installed to $(BIN_DIR)/slate, $(BIN_DIR)/slate-gui and $(BIN_DIR)/evdi_helper"
 	mkdir -p ${HOME}/.local/share/applications
-	cp scripts/uscreen.desktop ${HOME}/.local/share/applications/ 2>/dev/null || true
+	cp scripts/slate.desktop ${HOME}/.local/share/applications/ 2>/dev/null || true
 	mkdir -p ${HOME}/.local/share/icons/hicolor/scalable/apps
-	cp packaging/icons/uscreen.svg packaging/icons/uscreen-pen.svg ${HOME}/.local/share/icons/hicolor/scalable/apps/ 2>/dev/null || true
-	@echo "✓ Desktop entry and icons installed (UScreen in the app menu)"
+	cp packaging/icons/slate.svg packaging/icons/slate-pen.svg ${HOME}/.local/share/icons/hicolor/scalable/apps/ 2>/dev/null || true
+	@echo "✓ Desktop entry and icons installed (Slate in the app menu)"
 	mkdir -p ${HOME}/.config/systemd/user/ 2>/dev/null || true
-	cp scripts/uscreen.service ${HOME}/.config/systemd/user/ 2>/dev/null || true
+	cp scripts/slate.service ${HOME}/.config/systemd/user/ 2>/dev/null || true
 	systemctl --user daemon-reload 2>/dev/null || true
 	@echo "✓ systemd user service installed"
 
 # One-time system setup (needs sudo): pre-create an EVDI device at boot so
 # the daemon never needs root, and load the required modules.
 setup-system:
-	echo "options evdi initial_device_count=1" | sudo tee /etc/modprobe.d/uscreen-evdi.conf
-	printf "evdi\nuinput\n" | sudo tee /etc/modules-load.d/uscreen.conf
+	echo "options evdi initial_device_count=1" | sudo tee /etc/modprobe.d/slate-evdi.conf
+	printf "evdi\nuinput\n" | sudo tee /etc/modules-load.d/slate.conf
 	sudo modprobe evdi || true
 	sudo modprobe uinput || true
 	@if [ "$$(cat /sys/devices/evdi/count 2>/dev/null || echo 0)" = "0" ]; then \
@@ -59,7 +59,7 @@ setup-system:
 run: build
 	sudo modprobe -q evdi || true
 	sudo modprobe -q uinput || true
-	./target/release/uscreen start
+	./target/release/slate start
 
 adb:
 	$(ADB) reverse tcp:8890 tcp:8890
@@ -80,13 +80,13 @@ edid:
 	@echo "✓ EDID generated: edid/s9ultra.bin"
 
 list:
-	./target/release/uscreen list-displays
+	./target/release/slate list-displays
 
 status:
-	./target/release/uscreen status
+	./target/release/slate status
 
 stop:
-	./target/release/uscreen stop
+	./target/release/slate stop
 
 # Release tarball: prebuilt binaries + installer. Upload to GitHub releases
 # together with the release APK (android/app/build/outputs/apk/release/).
@@ -105,24 +105,24 @@ dist:
 	@# Portable binaries (built against Debian 12 glibc) when the build
 	@# container exists; otherwise a local build, which only runs on
 	@# distributions at least as new as this machine.
-	@if distrobox list 2>/dev/null | grep -q ' uscreen-build '; then \
+	@if distrobox list 2>/dev/null | grep -q ' slate-build '; then \
 		./scripts/build-release.sh && ./packaging/build-packages.sh; \
 	else \
-		echo "!! no uscreen-build container: building locally (NOT portable — see scripts/build-release.sh)"; \
+		echo "!! no slate-build container: building locally (NOT portable — see scripts/build-release.sh)"; \
 		$(MAKE) dist-local; \
 	fi
 
 dist-local: build
-	rm -rf dist/uscreen-$(VERSION)
-	mkdir -p dist/uscreen-$(VERSION)/bin dist/uscreen-$(VERSION)/scripts dist/uscreen-$(VERSION)/packaging
-	cp target/release/uscreen gui-qt/build/uscreen-gui host/evdi/evdi_helper dist/uscreen-$(VERSION)/bin/
-	cp scripts/install.sh scripts/uscreen.desktop scripts/uscreen.service dist/uscreen-$(VERSION)/scripts/
-	cp packaging/uscreen-evdi.conf packaging/uscreen-modules.conf packaging/uscreen.service packaging/60-uscreen-uinput.rules dist/uscreen-$(VERSION)/packaging/
-	mkdir -p dist/uscreen-$(VERSION)/packaging/icons && cp packaging/icons/uscreen.svg packaging/icons/uscreen-pen.svg dist/uscreen-$(VERSION)/packaging/icons/
-	cp README.md dist/uscreen-$(VERSION)/
-	cd android && ./gradlew assembleRelease -q && cp app/build/outputs/apk/release/app-release.apk ../dist/uscreen-$(VERSION)/uscreen.apk 2>/dev/null || true
-	tar -C dist -czf dist/uscreen-$(VERSION)-linux-x86_64.tar.gz uscreen-$(VERSION)
-	@echo "✓ Release: dist/uscreen-$(VERSION)-linux-x86_64.tar.gz"
+	rm -rf dist/slate-$(VERSION)
+	mkdir -p dist/slate-$(VERSION)/bin dist/slate-$(VERSION)/scripts dist/slate-$(VERSION)/packaging
+	cp target/release/slate gui-qt/build/slate-gui host/evdi/evdi_helper dist/slate-$(VERSION)/bin/
+	cp scripts/install.sh scripts/slate.desktop scripts/slate.service dist/slate-$(VERSION)/scripts/
+	cp packaging/slate-evdi.conf packaging/slate-modules.conf packaging/slate.service packaging/60-slate-uinput.rules dist/slate-$(VERSION)/packaging/
+	mkdir -p dist/slate-$(VERSION)/packaging/icons && cp packaging/icons/slate.svg packaging/icons/slate-pen.svg dist/slate-$(VERSION)/packaging/icons/
+	cp README.md dist/slate-$(VERSION)/
+	cd android && ./gradlew assembleRelease -q && cp app/build/outputs/apk/release/app-release.apk ../dist/slate-$(VERSION)/slate.apk 2>/dev/null || true
+	tar -C dist -czf dist/slate-$(VERSION)-linux-x86_64.tar.gz slate-$(VERSION)
+	@echo "✓ Release: dist/slate-$(VERSION)-linux-x86_64.tar.gz"
 
 clean:
 	cd host && $(CARGO) clean

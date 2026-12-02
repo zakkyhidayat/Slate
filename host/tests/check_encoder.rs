@@ -3,18 +3,18 @@ use std::process::Command;
 
 #[test]
 fn encoder_check_reports_the_probe_failure_without_changing_daemon_state() {
-    let root = std::env::temp_dir().join(format!("uscreen-probe-test-{}", std::process::id()));
-    std::fs::create_dir_all(root.join(".config/uscreen")).unwrap();
-    std::fs::create_dir_all(root.join(".local/share/uscreen")).unwrap();
-    let config = root.join(".config/uscreen/config.toml");
-    let pid = root.join(".local/share/uscreen/uscreen.pid");
+    let root = std::env::temp_dir().join(format!("slate-probe-test-{}", std::process::id()));
+    std::fs::create_dir_all(root.join(".config/slate")).unwrap();
+    std::fs::create_dir_all(root.join(".local/share/slate")).unwrap();
+    let config = root.join(".config/slate/config.toml");
+    let pid = root.join(".local/share/slate/slate.pid");
     std::fs::write(&config, "encoder = \"libx264\"\n").unwrap();
     std::fs::write(&pid, std::process::id().to_string()).unwrap();
     let ffmpeg = root.join("ffmpeg");
     std::fs::write(&ffmpeg, "#!/bin/sh\necho '[h264_nvenc @ 0x123] Cannot load libcuda.so.1' >&2\nexit 1\n").unwrap();
     std::fs::set_permissions(&ffmpeg, std::fs::Permissions::from_mode(0o700)).unwrap();
 
-    let check = |encoder: &str| Command::new(env!("CARGO_BIN_EXE_uscreen"))
+    let check = |encoder: &str| Command::new(env!("CARGO_BIN_EXE_slate"))
         .args(["check-encoder", "--", encoder])
         .env("HOME", &root)
         .env("PATH", &root)
@@ -45,15 +45,15 @@ fn encoder_check_reports_the_probe_failure_without_changing_daemon_state() {
 
 #[test]
 fn review_probe_uses_the_explicit_device_and_explicit_auto_selection() {
-    let root = std::env::temp_dir().join(format!("uscreen-device-test-{}", std::process::id()));
-    std::fs::create_dir_all(root.join(".config/uscreen")).unwrap();
-    let config = root.join(".config/uscreen/config.toml");
+    let root = std::env::temp_dir().join(format!("slate-device-test-{}", std::process::id()));
+    std::fs::create_dir_all(root.join(".config/slate")).unwrap();
+    let config = root.join(".config/slate/config.toml");
     let original = "encoder = \"h264_vaapi\"\nvaapi_device = \"/disk-only\"\n";
     std::fs::write(&config, original).unwrap();
     let ffmpeg = root.join("ffmpeg");
     std::fs::write(&ffmpeg, "#!/bin/sh\nwhile [ \"$#\" -gt 0 ]; do\n if [ \"$1\" = -vaapi_device ]; then\n  shift\n  echo \"$1\" >> \"$HOME/used-device\"\n  if [ \"$1\" = /dev/dri/renderD128 ]; then\n   echo 'renderD128 cannot encode' >&2\n   exit 1\n  fi\n  exit 0\n fi\n shift\ndone\nexit 2\n").unwrap();
     std::fs::set_permissions(&ffmpeg, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let check = |device: &str| Command::new(env!("CARGO_BIN_EXE_uscreen"))
+    let check = |device: &str| Command::new(env!("CARGO_BIN_EXE_slate"))
         .args(["check-encoder", "--vaapi-device", device, "--", "h264_vaapi"])
         .env("HOME", &root).env("PATH", &root).output().unwrap();
     let output = check("/dev/dri/renderD128");
@@ -70,12 +70,12 @@ fn review_probe_uses_the_explicit_device_and_explicit_auto_selection() {
 
 #[test]
 fn review_slow_probe_is_not_reported_as_a_daemon() {
-    let root = std::env::temp_dir().join(format!("uscreen-status-test-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("slate-status-test-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let ffmpeg = root.join("ffmpeg");
     std::fs::write(&ffmpeg, "#!/bin/sh\necho ready > \"$HOME/probe-ready\"\nexec /usr/bin/sleep 2\n").unwrap();
     std::fs::set_permissions(&ffmpeg, std::fs::Permissions::from_mode(0o700)).unwrap();
-    let mut probe = Command::new(env!("CARGO_BIN_EXE_uscreen"))
+    let mut probe = Command::new(env!("CARGO_BIN_EXE_slate"))
         .args(["check-encoder", "libx264"])
         .env("HOME", &root).env("PATH", &root).spawn().unwrap();
     let probe_pid = probe.id().to_string();
@@ -84,7 +84,7 @@ fn review_slow_probe_is_not_reported_as_a_daemon() {
         assert!(std::time::Instant::now() < deadline, "Probe did not reach ffmpeg");
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
-    let status = Command::new(env!("CARGO_BIN_EXE_uscreen"))
+    let status = Command::new(env!("CARGO_BIN_EXE_slate"))
         .arg("status").env("HOME", &root).output().unwrap();
     let output = String::from_utf8_lossy(&status.stdout);
     let reported = output.split(|c: char| !c.is_ascii_digit()).any(|token| token == probe_pid);

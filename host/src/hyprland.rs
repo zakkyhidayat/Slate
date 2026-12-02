@@ -288,8 +288,8 @@ mod tests {
 
     #[test]
     fn device_keys_match_hyprctl_devices() {
-        assert_eq!(device_key("UScreen Pen"), "uscreen-pen");
-        assert_eq!(device_key("UScreen Touch 2"), "uscreen-touch-2");
+        assert_eq!(device_key("Slate Pen"), "slate-pen");
+        assert_eq!(device_key("Slate Touch 2"), "slate-touch-2");
     }
 
     #[test]

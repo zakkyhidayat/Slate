@@ -38,8 +38,8 @@ pub fn make_edid_sized(
     // Header
     edid[0..8].copy_from_slice(&[0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00]);
 
-    // Manufacturer ID (USC = UScreen)
-    let (b8, b9) = encode_manufacturer_id(b"USC");
+    // Manufacturer ID (SLE = Slate)
+    let (b8, b9) = encode_manufacturer_id(b"SLE");
     edid[8] = b8;
     edid[9] = b9;
 
@@ -110,7 +110,7 @@ pub fn make_edid_sized(
     // === Monitor name descriptor (bytes 90-107) ===
     let i = 90;
     edid[i + 3] = 0xFC;
-    let name = b"UScreen\n     ";
+    let name = b"Slate\n       ";
     edid[i + 5..i + 5 + 13].copy_from_slice(&name[..13]);
 
     // === Range limits descriptor (bytes 108-125) ===
@@ -153,7 +153,7 @@ pub fn ensure_edid_sized(
     instance: u32,
 ) -> Result<PathBuf> {
     let home = std::env::var("HOME").unwrap_or_default();
-    let dir = PathBuf::from(home).join(".local/share/uscreen/edid");
+    let dir = PathBuf::from(home).join(".local/share/slate/edid");
     std::fs::create_dir_all(&dir).context("create EDID dir")?;
     let path = dir.join(format!(
         "auto-v{}-slot{}-{}x{}@{}-{}x{}mm.bin",

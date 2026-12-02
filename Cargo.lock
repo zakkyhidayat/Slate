@@ -1359,6 +1359,28 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "slate"
+version = "1.2.15"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "clap",
+ "ffmpeg-next",
+ "futures-util",
+ "libc",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "x11rb",
+ "zbus",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.15.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1723,28 +1745,6 @@ dependencies = [
  "idna",
  "percent-encoding",
  "serde",
-]
-
-[[package]]
-name = "uscreen"
-version = "1.2.15"
-dependencies = [
- "anyhow",
- "bytes",
- "clap",
- "ffmpeg-next",
- "futures-util",
- "libc",
- "serde",
- "serde_json",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "toml",
- "tracing",
- "tracing-subscriber",
- "x11rb",
- "zbus",
 ]
 
 [[package]]

@@ -122,7 +122,7 @@ pub struct FileConfig {
     pub tablets: std::collections::HashMap<String, TabletProfile>,
     /// Leave an ordinary mouse cursor where the pen was lifted. A tablet
     /// tool's cursor disappears when it leaves proximity, which loses the
-    /// place you were pointing at; the "UScreen Pointer" device parks the
+    /// place you were pointing at; the "Slate Pointer" device parks the
     /// desktop cursor there instead. The price is that the shared cursor now
     /// sits on the tablet's screen and has to be brought back with the mouse,
     /// and on mixed-scale layouts KWin places an absolute pointer slightly
@@ -133,7 +133,7 @@ pub struct FileConfig {
     pub auto_resolution: bool,
     pub video_port: u16,
     pub input_port: u16,
-    /// Launch the UScreen app on the tablet automatically when it's plugged in
+    /// Launch the Slate app on the tablet automatically when it's plugged in
     pub auto_launch_app: bool,
     /// Virtual display rotation: "landscape" (default), "portrait", or "auto" to
     /// follow the tablet's own orientation. The tablet sets it; the daemon saves the
@@ -168,13 +168,42 @@ impl Default for FileConfig {
     }
 }
 
+/// Slate was called UScreen. The first time it runs, the old config folder is copied across, so settings and the
+/// tablet pairing survive the rename. The old folder is left where it was.
+pub fn migrate_legacy_config() {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let old = PathBuf::from(&home).join(".config/uscreen");
+    let new = PathBuf::from(&home).join(".config/slate");
+    if new.exists() || !old.is_dir() {
+        return;
+    }
+    fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(to)?;
+        for entry in std::fs::read_dir(from)? {
+            let entry = entry?;
+            let target = to.join(entry.file_name());
+            if entry.file_type()?.is_dir() {
+                copy_dir(&entry.path(), &target)?;
+            } else {
+                std::fs::copy(entry.path(), &target)?;
+            }
+        }
+        Ok(())
+    }
+    match copy_dir(&old, &new) {
+        Ok(()) => tracing::info!("Copied the old UScreen settings from {:?} to {:?}", old, new),
+        Err(e) => tracing::warn!("Could not copy the old UScreen settings: {}", e),
+    }
+}
+
 pub fn config_path() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
-    PathBuf::from(home).join(".config/uscreen/config.toml")
+    PathBuf::from(home).join(".config/slate/config.toml")
 }
 
 impl FileConfig {
     pub fn load() -> Self {
+        migrate_legacy_config();
         let path = config_path();
         let mut cfg = match std::fs::read_to_string(&path) {
             Ok(text) => toml::from_str(&text).unwrap_or_else(|e| {

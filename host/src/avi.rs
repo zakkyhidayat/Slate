@@ -1,7 +1,7 @@
 //! Cuts ffmpeg's AVI output back into encoded frames.
 //!
 //! Raw Annex B has no end-of-frame marker: a frame only ends where a later one
-//! starts. UScreen sends frames only when the screen changes, so "later" can be
+//! starts. Slate sends frames only when the screen changes, so "later" can be
 //! hundreds of milliseconds away. An AVI chunk states its size up front and
 //! carries the encoder's packet untouched, so a frame can leave the moment it
 //! is complete.

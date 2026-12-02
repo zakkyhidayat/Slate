@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import android.util.Log
 import android.view.MotionEvent
@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 
 class TouchCapture {
     companion object {
-        const val TAG = "UScreenTouch"
+        const val TAG = "SlateTouch"
         const val WS_URL = "ws://127.0.0.1:8891"
         // MotionEvent.TOOL_TYPE_PALM is @hide, so it has to be spelled out;
         // it is 5 in AOSP (0 unknown, 1 finger, 2 stylus, 3 mouse, 4 eraser,

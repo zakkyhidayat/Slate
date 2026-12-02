@@ -78,10 +78,10 @@ const PRODUCT_TOUCH: u16 = 0x0001;
 const PRODUCT_PEN: u16 = 0x0002;
 const PRODUCT_POINTER: u16 = 0x0003;
 const PRODUCT_TOUCHPAD: u16 = 0x0004;
-const TOUCH_DEVICE_NAME: &str = "UScreen Touch";
-const PEN_DEVICE_NAME: &str = "UScreen Pen";
-const POINTER_DEVICE_NAME: &str = "UScreen Pointer";
-const TOUCHPAD_DEVICE_NAME: &str = "UScreen Touchpad";
+const TOUCH_DEVICE_NAME: &str = "Slate Touch";
+const PEN_DEVICE_NAME: &str = "Slate Pen";
+const POINTER_DEVICE_NAME: &str = "Slate Pointer";
+const TOUCHPAD_DEVICE_NAME: &str = "Slate Touchpad";
 
 /// Device names and product ids for the N-th tablet. The first keeps the
 /// original names and ids so existing KWin input mappings stay valid; every
@@ -311,7 +311,7 @@ pub struct InputConfig {
     pub codec: String,
     pub virtual_width: u32,
     pub virtual_height: u32,
-    /// Whether to create the "UScreen Pointer" device at all; see
+    /// Whether to create the "Slate Pointer" device at all; see
     /// `FileConfig::pointer_handoff`.
     pub pointer_handoff: bool,
 }
@@ -2052,7 +2052,7 @@ mod tests {
     }
 
     fn device_over_file(name: &str) -> (UInputDevice, std::path::PathBuf) {
-        let path = std::env::temp_dir().join(format!("uscreen-{}-{}", name, std::process::id()));
+        let path = std::env::temp_dir().join(format!("slate-{}-{}", name, std::process::id()));
         let file = OpenOptions::new().create(true).truncate(true).write(true).open(&path).unwrap();
         (UInputDevice { file }, path)
     }

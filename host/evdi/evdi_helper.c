@@ -134,7 +134,7 @@ static int g_grab_n = 0;
 static int g_immediate_n = 0;           /* requests the kernel answered at once */
 static int g_empty_n = 0;               /* grabs that returned no damaged rects */
 /* Request the next frame as soon as the previous one has been grabbed
-   instead of waiting for the next period tick. USCREEN_NO_PIPELINE=1 restores
+   instead of waiting for the next period tick. SLATE_NO_PIPELINE=1 restores
    the strictly paced cycle for comparison. */
 static int g_pipeline = 1;
 static volatile long long g_last_request_ms = 0;
@@ -1005,7 +1005,7 @@ static void run_event_loop(evdi_handle handle) {
 
     long long last_stats_ms = now_ms();
     long long last_fallback_grab_ms = 0;
-    if (getenv("USCREEN_NO_PIPELINE")) g_pipeline = 0;
+    if (getenv("SLATE_NO_PIPELINE")) g_pipeline = 0;
     long long stats_grab_base = 0;
     long request_period_ms = 1000 / (g_fps > 0 ? g_fps : 60);
     if (request_period_ms < 1) request_period_ms = 1;
@@ -1246,7 +1246,7 @@ int main(int argc, char *argv[]) {
             fprintf(stderr, "[evdi-helper] EVDI device did not appear within timeout.\n"
                             "[evdi-helper] Either the evdi kernel module is not loaded, or no device exists\n"
                             "[evdi-helper] and /sys/devices/evdi/add is root-only. Check `lsmod | grep evdi`;\n"
-                            "[evdi-helper] then, once: echo 'options evdi initial_device_count=2' | sudo tee /etc/modprobe.d/uscreen-evdi.conf\n"
+                            "[evdi-helper] then, once: echo 'options evdi initial_device_count=2' | sudo tee /etc/modprobe.d/slate-evdi.conf\n"
                             "[evdi-helper]            sudo modprobe -r evdi; sudo modprobe evdi   (or reboot)\n"
                             "[evdi-helper] The packages and install.sh do this — unless evdi-dkms failed to build, see docs/installation.md.\n");
             return 1;

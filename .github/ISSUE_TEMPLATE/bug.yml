@@ -11,7 +11,7 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `uscreen doctor`
+      label: Output of `slate doctor`
       render: text
     validations:
       required: true
@@ -19,12 +19,12 @@ body:
     id: log
     attributes:
       label: Daemon log
-      description: "`journalctl --user -u uscreen -n 200`, or run `RUST_LOG=uscreen=debug uscreen start` in a terminal"
+      description: "`journalctl --user -u slate -n 200`, or run `RUST_LOG=slate=debug slate start` in a terminal"
       render: text
   - type: input
     id: versions
     attributes:
-      label: UScreen version (host and app)
+      label: Slate version (host and app)
       placeholder: "1.1.0 / 1.1.0"
     validations:
       required: true

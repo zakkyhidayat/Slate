@@ -30,7 +30,7 @@ use tracing::{error, info, warn};
 
 #[derive(Parser)]
 #[command(
-    name = "uscreen",
+    name = "slate",
     version,
     about = "USB second-screen server for Linux"
 )]
@@ -52,7 +52,7 @@ struct Cli {
     #[arg(long = "auto-vdisplay", default_value_t = true)]
     auto_vdisplay: bool,
 
-    /// Defaults come from ~/.config/uscreen/config.toml; CLI flags override.
+    /// Defaults come from ~/.config/slate/config.toml; CLI flags override.
     #[arg(long = "encoder")]
     encoder: Option<String>,
 
@@ -89,12 +89,12 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Start the uscreen daemon
+    /// Start the slate daemon
     Start {
         #[arg(long = "daemon", short = 'd')]
         daemonize: bool,
     },
-    /// Stop the uscreen daemon
+    /// Stop the slate daemon
     Stop,
     /// Show daemon status
     Status,
@@ -118,7 +118,7 @@ async fn main() -> Result<()> {
 
     match &cli.command {
         Some(Commands::Start { .. }) | None => {
-            info!("Starting uscreen daemon");
+            info!("Starting slate daemon");
             run_daemon(cli).await?;
         }
         Some(Commands::Stop) => stop_daemon().await?,
@@ -143,7 +143,7 @@ fn setup_logging() {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "uscreen=info".into()),
+                .unwrap_or_else(|_| "slate=info".into()),
         )
         .with_target(true)
         .with_line_number(true)
@@ -157,7 +157,7 @@ async fn run_daemon(cli: Cli) -> Result<()> {
     }
 
     // Refuse to start a second daemon on top of a live one: the PID file is
-    // a single slot, so `uscreen stop` only ever kills the most recently
+    // a single slot, so `slate stop` only ever kills the most recently
     // started process — any earlier instance still running would become
     // permanently untracked, and both would keep writing/reading the same
     // EVDI FIFO, corrupting frames and starving the encoder.
@@ -166,7 +166,7 @@ async fn run_daemon(cli: Cli) -> Result<()> {
             let alive = std::path::Path::new(&format!("/proc/{}", existing_pid)).exists();
             if alive {
                 anyhow::bail!(
-                    "uscreen daemon already running (PID: {}). Run `uscreen stop` first.",
+                    "slate daemon already running (PID: {}). Run `slate stop` first.",
                     existing_pid
                 );
             }
@@ -178,7 +178,7 @@ async fn run_daemon(cli: Cli) -> Result<()> {
     let others = other_daemons();
     if !others.is_empty() {
         anyhow::bail!(
-            "uscreen daemon already running (PID {:?}, untracked). Run `uscreen stop` first.",
+            "slate daemon already running (PID {:?}, untracked). Run `slate stop` first.",
             others
         );
     }
@@ -349,7 +349,7 @@ async fn run_daemon(cli: Cli) -> Result<()> {
     // virtual keyboard would pop up over the screen being used as a monitor.
     osk::disable().await;
 
-    info!("=== uscreen daemon starting ===");
+    info!("=== slate daemon starting ===");
     info!("  Resolution: {}x{} @ {}fps", width, height, fps);
     info!("  Encoder: {}", encoder);
     info!("  Bitrate: {} kbps", bitrate);
@@ -514,9 +514,9 @@ async fn run_daemon(cli: Cli) -> Result<()> {
 
     println!();
     println!("================================================");
-    println!("  uscreen daemon running (PID: {})", pid);
+    println!("  slate daemon running (PID: {})", pid);
     println!("================================================");
-    println!("  On your tablet, open the UScreen app");
+    println!("  On your tablet, open the Slate app");
     println!("  ADB ports will be auto-forwarded if possible.");
     println!("  Otherwise, run:");
     println!("    adb reverse tcp:8890 tcp:8890");
@@ -524,7 +524,7 @@ async fn run_daemon(cli: Cli) -> Result<()> {
     println!("================================================");
     println!();
 
-    // `uscreen stop` (and the GUI) send SIGTERM, not SIGINT — without a
+    // `slate stop` (and the GUI) send SIGTERM, not SIGINT — without a
     // handler for it, the kernel kills the process with its default
     // disposition and none of our cleanup (which is what kills the
     // evdi_helper/ffmpeg children via kill_on_drop) ever runs, orphaning
@@ -560,17 +560,17 @@ async fn run_daemon(cli: Cli) -> Result<()> {
     // Only if it is still ours. Winding down takes a few seconds, and a
     // daemon started in the meantime has already written its own PID here;
     // deleting that leaves the new daemon untracked - doctor calls it an
-    // orphan and `uscreen stop` can no longer find it.
+    // orphan and `slate stop` can no longer find it.
     remove_pid_file_if_ours(&pid_path, pid);
 
-    info!("uscreen daemon stopped");
+    info!("slate daemon stopped");
     Ok(())
 }
 
-/// PIDs of every other `uscreen start` process of this user, found by
+/// PIDs of every other `slate start` process of this user, found by
 /// process name plus argument rather than by grepping full command lines -
-/// `pgrep -f 'uscreen start'` also matched the shells running it, which is
-/// how `uscreen stop` used to kill the terminal it was typed into.
+/// `pgrep -f 'slate start'` also matched the shells running it, which is
+/// how `slate stop` used to kill the terminal it was typed into.
 fn other_daemons() -> Vec<u32> {
     use std::os::unix::fs::MetadataExt;
     let me = std::process::id();
@@ -582,9 +582,9 @@ fn other_daemons() -> Vec<u32> {
         if pid == me { continue; }
         let base = e.path();
         let Ok(comm) = std::fs::read_to_string(base.join("comm")) else { continue };
-        if comm.trim() != "uscreen" { continue; }
+        if comm.trim() != "slate" { continue; }
         let Ok(cmd) = std::fs::read(base.join("cmdline")) else { continue };
-        // A daemon is `uscreen start` — or plain `uscreen`, since no
+        // A daemon is `slate start` — or plain `slate`, since no
         // subcommand means start. Only the other subcommands are not daemons.
         let args: Vec<&[u8]> = cmd.split(|b| *b == 0).skip(1).collect();
         let other_subcommand = args.iter().any(|a| {
@@ -611,7 +611,7 @@ fn remove_pid_file_if_ours(pid_path: &std::path::Path, pid: u32) {
 
 fn get_pid_path() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_default();
-    PathBuf::from(format!("{}/.local/share/uscreen/uscreen.pid", home))
+    PathBuf::from(format!("{}/.local/share/slate/slate.pid", home))
 }
 
 /// Resolve the helper binary.
@@ -631,9 +631,9 @@ fn find_helper(path: &std::path::Path) -> PathBuf {
 
     // The helper that belongs to *this* install first, derived from where
     // this binary lives: next to it (install.sh puts both in ~/.local/bin),
-    // or ../lib/uscreen and ../lib64/uscreen (packages put uscreen in
-    // /usr/bin and the helper under /usr/lib*/uscreen). Only then the
-    // generic locations. A packaged /usr/bin/uscreen must never pick up a
+    // or ../lib/slate and ../lib64/slate (packages put slate in
+    // /usr/bin and the helper under /usr/lib*/slate). Only then the
+    // generic locations. A packaged /usr/bin/slate must never pick up a
     // stale ~/.local/bin/evdi_helper left by an earlier install.sh - one
     // built against the old, too-short evdi header, say.
     let mut candidates: Vec<PathBuf> = Vec::new();
@@ -641,19 +641,19 @@ fn find_helper(path: &std::path::Path) -> PathBuf {
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("evdi_helper"));
             if let Some(prefix) = dir.parent() {
-                candidates.push(prefix.join("lib/uscreen/evdi_helper"));
-                candidates.push(prefix.join("lib64/uscreen/evdi_helper"));
-                candidates.push(prefix.join("libexec/uscreen/evdi_helper"));
+                candidates.push(prefix.join("lib/slate/evdi_helper"));
+                candidates.push(prefix.join("lib64/slate/evdi_helper"));
+                candidates.push(prefix.join("libexec/slate/evdi_helper"));
             }
         }
     }
     candidates.extend(
         [
             format!("{}/.local/bin/evdi_helper", home),
-            "/usr/lib/uscreen/evdi_helper".to_string(),
-            "/usr/lib64/uscreen/evdi_helper".to_string(),
-            "/usr/libexec/uscreen/evdi_helper".to_string(),
-            "/usr/local/lib/uscreen/evdi_helper".to_string(),
+            "/usr/lib/slate/evdi_helper".to_string(),
+            "/usr/lib64/slate/evdi_helper".to_string(),
+            "/usr/libexec/slate/evdi_helper".to_string(),
+            "/usr/local/lib/slate/evdi_helper".to_string(),
         ]
         .into_iter()
         .map(PathBuf::from),
@@ -694,7 +694,7 @@ fn find_helper(path: &std::path::Path) -> PathBuf {
 }
 
 /// Keeps watching for the tablet. On every (re)connect: set up reverse port
-/// forwarding and optionally launch the UScreen app — plug in and it works.
+/// forwarding and optionally launch the Slate app — plug in and it works.
 ///
 
 /// Turns the virtual screen on and off as the tablet comes and goes, and as it
@@ -805,7 +805,7 @@ fn spawn_extra_session(t: &ExtraSessionTemplate, instance: u32) -> Option<ExtraS
     if cfg.card.is_none() {
         warn!(
             "Tablet {} has no EVDI device of its own: {} exist, {} are wanted. \
-             Put initial_device_count={} in /etc/modprobe.d/uscreen-evdi.conf, \
+             Put initial_device_count={} in /etc/modprobe.d/slate-evdi.conf, \
              then `sudo modprobe -r evdi && sudo modprobe evdi` or reboot.",
             instance + 1,
             cards.len(),
@@ -963,7 +963,7 @@ async fn adb_monitor(
         let mut devices = adb_devices().await;
         // Test hook: pretend a serial is attached so a second pipeline can be
         // exercised with one physical tablet and a loopback client.
-        if let Ok(fake) = std::env::var("USCREEN_FAKE_TABLET") {
+        if let Ok(fake) = std::env::var("SLATE_FAKE_TABLET") {
             for f in fake.split(',').map(str::trim).filter(|f| !f.is_empty()) {
                 if !devices.iter().any(|d| d == f) {
                     devices.push(f.to_string());
@@ -1058,7 +1058,7 @@ async fn adb_monitor(
                         }
                     });
                 }
-                let is_fake = std::env::var("USCREEN_FAKE_TABLET")
+                let is_fake = std::env::var("SLATE_FAKE_TABLET")
                     .map(|f| f.split(',').any(|x| x.trim() == serial))
                     .unwrap_or(false);
                 if !is_fake {
@@ -1130,7 +1130,7 @@ async fn adb_monitor(
                         if relaunches == 3 {
                             warn!(
                                 "A client keeps connecting without a valid token. Update the \
-                                 UScreen app on the tablet (1.1.0 or newer); the token will be \
+                                 Slate app on the tablet (1.1.0 or newer); the token will be \
                                  delivered again, less and less often, until it works."
                             );
                         }
@@ -1143,7 +1143,7 @@ async fn adb_monitor(
             _ = extra_relaunch => {
                 // Deliver the token to every extra tablet; cheap and rare.
                 for (serial, _) in extras.iter() {
-                    if std::env::var("USCREEN_FAKE_TABLET").map(|f| f.split(',').any(|x| x.trim() == serial)).unwrap_or(false) { continue; }
+                    if std::env::var("SLATE_FAKE_TABLET").map(|f| f.split(',').any(|x| x.trim() == serial)).unwrap_or(false) { continue; }
                     launch_app(serial, token.as_deref()).await;
                 }
             }
@@ -1201,7 +1201,7 @@ async fn apply_tablet_profile(serial: &str, settings_tx: &watch::Sender<capture:
 /// rather than launching on a guess.
 async fn app_running(serial: &str) -> Option<bool> {
     let out = tokio::process::Command::new("adb")
-        .args(["-s", serial, "shell", "pidof", "com.uscreen"])
+        .args(["-s", serial, "shell", "pidof", "com.slate"])
         .output()
         .await
         .ok()?;
@@ -1242,7 +1242,7 @@ async fn on_tablet_connected(
 /// control socket can make the daemon spawn this on demand.
 async fn launch_app(serial: &str, token: Option<&str>) {
     use tokio::io::AsyncWriteExt;
-    let mut cmd = String::from("am start -n com.uscreen/.MainActivity");
+    let mut cmd = String::from("am start -n com.slate/.MainActivity");
     if let Some(t) = token {
         // Hex only, so no quoting is needed and nothing can break out.
         cmd.push_str(" --es token ");
@@ -1268,20 +1268,20 @@ async fn launch_app(serial: &str, token: Option<&str>) {
         let _ = stdin.shutdown().await;
     }
     match tokio::time::timeout(std::time::Duration::from_secs(15), child.wait()).await {
-        Ok(Ok(st)) if st.success() => info!("UScreen app launched on tablet"),
+        Ok(Ok(st)) if st.success() => info!("Slate app launched on tablet"),
         _ => warn!("Could not launch the app (is it installed?)"),
     }
 }
 
 /// adb can list a device over the network if someone runs `adb tcpip` by hand:
-/// as `host:port`, or as an mDNS name containing `._adb`. uscreen only drives
+/// as `host:port`, or as an mDNS name containing `._adb`. slate only drives
 /// tablets on the cable, so such entries are ignored everywhere.
 pub fn is_over_network(serial: &str) -> bool {
     serial.contains(':') || serial.contains("._adb")
 }
 
 fn is_fake_serial(serial: &str) -> bool {
-    std::env::var("USCREEN_FAKE_TABLET")
+    std::env::var("SLATE_FAKE_TABLET")
         .map(|f| f.split(',').any(|x| x.trim() == serial))
         .unwrap_or(false)
 }
@@ -1312,13 +1312,13 @@ async fn pick_device(devices: &[String], current: Option<&str>) -> Option<String
                 continue;
             }
             let has_app = tokio::process::Command::new("adb")
-                .args(["-s", d, "shell", "pm", "path", "com.uscreen"])
+                .args(["-s", d, "shell", "pm", "path", "com.slate"])
                 .output()
                 .await
                 .map(|o| !o.stdout.is_empty())
                 .unwrap_or(false);
             if has_app {
-                info!("{} Android devices attached; using {} — it has the UScreen app", devices.len(), d);
+                info!("{} Android devices attached; using {} — it has the Slate app", devices.len(), d);
                 return Some((*d).clone());
             }
         }
@@ -1422,7 +1422,7 @@ async fn stop_daemon() -> Result<()> {
     if pid_path.exists() {
         let pid_str = std::fs::read_to_string(&pid_path)?;
         let pid: u32 = pid_str.trim().parse()?;
-        info!("Stopping uscreen daemon (PID: {})", pid);
+        info!("Stopping slate daemon (PID: {})", pid);
 
         let result = tokio::process::Command::new("kill")
             .args(["-TERM", &pid.to_string()])
@@ -1431,21 +1431,21 @@ async fn stop_daemon() -> Result<()> {
 
         if result.status.success() {
             let _ = std::fs::remove_file(&pid_path);
-            info!("uscreen daemon stopped");
+            info!("slate daemon stopped");
         } else {
             // Fallback: try pkill but exclude our own PID
             for p in other_daemons() {
                 unsafe { libc::kill(p as i32, libc::SIGTERM); }
             }
             let _ = std::fs::remove_file(&pid_path);
-            info!("uscreen daemon stopped (fallback)");
+            info!("slate daemon stopped (fallback)");
         }
     } else {
         // No PID file, try pkill but exclude self
         for p in other_daemons() {
             unsafe { libc::kill(p as i32, libc::SIGTERM); }
         }
-        info!("uscreen daemon stopped (no PID file)");
+        info!("slate daemon stopped (no PID file)");
     }
 
     Ok(())
@@ -1463,13 +1463,13 @@ async fn show_status() -> Result<()> {
             // Check if the process is actually running
             let proc_path = format!("/proc/{}", pid);
             if std::path::Path::new(&proc_path).exists() {
-                println!("uscreen is running (PID: {})", pid);
+                println!("slate is running (PID: {})", pid);
             } else {
-                println!("uscreen is not running (stale PID file)");
+                println!("slate is not running (stale PID file)");
                 let _ = std::fs::remove_file(&pid_path);
             }
         } else {
-            println!("uscreen is not running");
+            println!("slate is not running");
         }
     } else {
         // Fallback: pgrep excluding self
@@ -1479,9 +1479,9 @@ async fn show_status() -> Result<()> {
             .collect::<Vec<_>>()
             .join(" ");
         if !pids.is_empty() {
-            println!("uscreen is running (PID: {})", pids);
+            println!("slate is running (PID: {})", pids);
         } else {
-            println!("uscreen is not running");
+            println!("slate is not running");
         }
     }
     Ok(())

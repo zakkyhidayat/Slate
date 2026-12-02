@@ -4,7 +4,7 @@
 Connects to the daemon's input WebSocket and video stream for one slot,
 authenticates with the session token, reports a resolution, and acks every
 frame it receives - enough to drive a whole pipeline without a device.
-Used together with USCREEN_FAKE_TABLET=<serial> and max_tablets > 1 to test
+Used together with SLATE_FAKE_TABLET=<serial> and max_tablets > 1 to test
 a second slot with a single physical tablet.
 
     scripts/fake-tablet.py --slot 1 --seconds 20
@@ -13,7 +13,7 @@ import argparse, base64, json, os, socket, struct, sys, time, threading
 
 def runtime_dir():
     base = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
-    return os.path.join(base, "uscreen")
+    return os.path.join(base, "slate")
 
 def ws_connect(port):
     s = socket.create_connection(("127.0.0.1", port), timeout=5)

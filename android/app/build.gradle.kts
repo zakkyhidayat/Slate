@@ -13,7 +13,7 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.uscreen"
+    namespace = "com.slate"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.uscreen"
+        applicationId = "com.slate"
         minSdk = 27
         targetSdk = 36
         versionCode = 25

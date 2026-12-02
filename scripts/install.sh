@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# UScreen installer — works from a source checkout or a release tarball.
+# Slate installer — works from a source checkout or a release tarball.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -120,7 +120,7 @@ check_deps() {
 
 # ~/.local/bin is only added to PATH at login on most distributions, and only
 # if it already exists. Installing into a directory we just created therefore
-# gives "uscreen: command not found" straight after a successful install.
+# gives "slate: command not found" straight after a successful install.
 check_path() {
     case ":${PATH}:" in
         *":${BIN_DIR}:"*) return 0 ;;
@@ -132,10 +132,10 @@ check_path() {
 
 build_if_needed() {
     # Release tarballs ship prebuilt binaries next to this script's parent
-    if [ -f "$PROJECT_DIR/bin/uscreen" ]; then
+    if [ -f "$PROJECT_DIR/bin/slate" ]; then
         return
     fi
-    if [ ! -f "$PROJECT_DIR/target/release/uscreen" ]; then
+    if [ ! -f "$PROJECT_DIR/target/release/slate" ]; then
         info "Building from source (needs rust + gcc)..."
         make -C "$PROJECT_DIR" build
     fi
@@ -144,18 +144,18 @@ build_if_needed() {
 install_files() {
     mkdir -p "$BIN_DIR" "$APP_DIR"
     local src_bin
-    if [ -f "$PROJECT_DIR/bin/uscreen" ]; then
+    if [ -f "$PROJECT_DIR/bin/slate" ]; then
         src_bin="$PROJECT_DIR/bin"
     else
         src_bin="$PROJECT_DIR/target/release"
     fi
 
-    rm -f "$BIN_DIR/uscreen" "$BIN_DIR/uscreen-gui" "$BIN_DIR/evdi_helper"
-    cp "$src_bin/uscreen" "$BIN_DIR/uscreen"
+    rm -f "$BIN_DIR/slate" "$BIN_DIR/slate-gui" "$BIN_DIR/evdi_helper"
+    cp "$src_bin/slate" "$BIN_DIR/slate"
     # A source build puts the Qt GUI in gui-qt/build; the release tarball ships it in bin/.
-    local gui_src="$src_bin/uscreen-gui"
-    [ -f "$PROJECT_DIR/bin/uscreen" ] || gui_src="$PROJECT_DIR/gui-qt/build/uscreen-gui"
-    cp "$gui_src" "$BIN_DIR/uscreen-gui" 2>/dev/null || warn "uscreen-gui not found, skipping"
+    local gui_src="$src_bin/slate-gui"
+    [ -f "$PROJECT_DIR/bin/slate" ] || gui_src="$PROJECT_DIR/gui-qt/build/slate-gui"
+    cp "$gui_src" "$BIN_DIR/slate-gui" 2>/dev/null || warn "slate-gui not found, skipping"
     if [ -f "$src_bin/evdi_helper" ]; then
         cp "$src_bin/evdi_helper" "$BIN_DIR/evdi_helper"
         # The release helper finds libevdi next to itself ($ORIGIN rpath).
@@ -163,24 +163,24 @@ install_files() {
     else
         cp "$PROJECT_DIR/host/evdi/evdi_helper" "$BIN_DIR/evdi_helper"
     fi
-    chmod +x "$BIN_DIR/uscreen" "$BIN_DIR/evdi_helper"
+    chmod +x "$BIN_DIR/slate" "$BIN_DIR/evdi_helper"
     info "Binaries installed to $BIN_DIR"
 
     # Absolute path: the app menu does not necessarily have ~/.local/bin on
-    # its PATH, so a bare "uscreen-gui" can be a menu entry that does nothing.
-    sed "s|^Exec=.*|Exec=$BIN_DIR/uscreen-gui|" "$SCRIPT_DIR/uscreen.desktop" > "$APP_DIR/uscreen.desktop" \
-        && info "Desktop entry installed (UScreen in the app menu)"
+    # its PATH, so a bare "slate-gui" can be a menu entry that does nothing.
+    sed "s|^Exec=.*|Exec=$BIN_DIR/slate-gui|" "$SCRIPT_DIR/slate.desktop" > "$APP_DIR/slate.desktop" \
+        && info "Desktop entry installed (Slate in the app menu)"
 
     # The menu entry and the tray look the icon up by name in the hicolor
     # theme; without this they fall back to a generic or blank picture.
     ICON_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
-    if [ -f "$PROJECT_DIR/packaging/icons/uscreen.svg" ]; then
+    if [ -f "$PROJECT_DIR/packaging/icons/slate.svg" ]; then
         mkdir -p "$ICON_DIR"
-        cp "$PROJECT_DIR/packaging/icons/uscreen.svg" "$PROJECT_DIR/packaging/icons/uscreen-pen.svg" "$ICON_DIR/"
+        cp "$PROJECT_DIR/packaging/icons/slate.svg" "$PROJECT_DIR/packaging/icons/slate-pen.svg" "$ICON_DIR/"
         # One-colour tray icons; the desktop recolours them to match its panel.
         SYM_DIR="${ICON_DIR%/scalable/apps}/symbolic/apps"
         mkdir -p "$SYM_DIR"
-        cp "$PROJECT_DIR/packaging/icons/uscreen-symbolic.svg" "$PROJECT_DIR/packaging/icons/uscreen-pen-symbolic.svg" "$SYM_DIR/"
+        cp "$PROJECT_DIR/packaging/icons/slate-symbolic.svg" "$PROJECT_DIR/packaging/icons/slate-pen-symbolic.svg" "$SYM_DIR/"
         # KDE keys its icon cache on the theme directory's mtime.
         touch "${ICON_DIR%/scalable/apps}" 2>/dev/null || true
         command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t "${ICON_DIR%/scalable/apps}" 2>/dev/null || true
@@ -188,7 +188,7 @@ install_files() {
     fi
 
     mkdir -p "${HOME}/.config/systemd/user"
-    cp "$SCRIPT_DIR/uscreen.service" "${HOME}/.config/systemd/user/" 2>/dev/null || true
+    cp "$SCRIPT_DIR/slate.service" "${HOME}/.config/systemd/user/" 2>/dev/null || true
     systemctl --user daemon-reload 2>/dev/null || true
 }
 
@@ -198,20 +198,20 @@ system_setup() {
     # set -e a missing one used to kill the whole script here, silently, with
     # the binaries already copied and the udev rule not yet installed.
     sudo mkdir -p /etc/modprobe.d /etc/modules-load.d
-    echo "options evdi initial_device_count=2" | sudo tee /etc/modprobe.d/uscreen-evdi.conf >/dev/null \
-        || warn "Could not write /etc/modprobe.d/uscreen-evdi.conf"
-    printf "evdi\nuinput\n" | sudo tee /etc/modules-load.d/uscreen.conf >/dev/null \
-        || warn "Could not write /etc/modules-load.d/uscreen.conf"
+    echo "options evdi initial_device_count=2" | sudo tee /etc/modprobe.d/slate-evdi.conf >/dev/null \
+        || warn "Could not write /etc/modprobe.d/slate-evdi.conf"
+    printf "evdi\nuinput\n" | sudo tee /etc/modules-load.d/slate.conf >/dev/null \
+        || warn "Could not write /etc/modules-load.d/slate.conf"
     sudo modprobe uinput 2>/dev/null || true
     # /dev/uinput is root-only on a stock system. Bazzite ships a rule that
     # opens it to the seat user; everyone else needs this one.
-    if [ ! -e /etc/udev/rules.d/60-uscreen-uinput.rules ] && [ ! -e /usr/lib/udev/rules.d/60-uscreen-uinput.rules ]; then
-        if [ -f "$PROJECT_DIR/packaging/60-uscreen-uinput.rules" ]; then
-            sudo install -Dm644 "$PROJECT_DIR/packaging/60-uscreen-uinput.rules" /etc/udev/rules.d/60-uscreen-uinput.rules
+    if [ ! -e /etc/udev/rules.d/60-slate-uinput.rules ] && [ ! -e /usr/lib/udev/rules.d/60-slate-uinput.rules ]; then
+        if [ -f "$PROJECT_DIR/packaging/60-slate-uinput.rules" ]; then
+            sudo install -Dm644 "$PROJECT_DIR/packaging/60-slate-uinput.rules" /etc/udev/rules.d/60-slate-uinput.rules
             sudo udevadm control --reload 2>/dev/null || true
             sudo udevadm trigger --name-match=uinput 2>/dev/null || true
         else
-            warn "packaging/60-uscreen-uinput.rules not found — /dev/uinput may stay root-only"
+            warn "packaging/60-slate-uinput.rules not found — /dev/uinput may stay root-only"
         fi
     fi
 
@@ -234,7 +234,7 @@ system_setup() {
     fi
 
     if [ "$(cat /sys/devices/evdi/count 2>/dev/null || echo 0)" = "0" ]; then
-        warn "No EVDI device could be created. Reboot, then run: uscreen doctor"
+        warn "No EVDI device could be created. Reboot, then run: slate doctor"
     else
         info "EVDI device ready (count=$(cat /sys/devices/evdi/count))"
     fi
@@ -242,7 +242,7 @@ system_setup() {
 
 main() {
     echo "================================================"
-    echo "  UScreen installer"
+    echo "  Slate installer"
     echo "================================================"
     install_deps
     check_deps
@@ -250,7 +250,7 @@ main() {
     install_files
     system_setup
     echo ""
-    info "Done! Launch 'UScreen' from your app menu (or run: uscreen-gui)"
+    info "Done! Launch 'Slate' from your app menu (or run: slate-gui)"
     info "Install the APK on your tablet, enable USB debugging, plug in — that's it."
     check_path
 }

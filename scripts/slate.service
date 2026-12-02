@@ -1,6 +1,6 @@
 [Unit]
-Description=UScreen - USB Second Display Server
-Documentation=https://github.com/majmichu1/UScreen
+Description=Slate - USB Second Display Server
+Documentation=https://github.com/zakkyhidayat/slate
 # Bound to the desktop session rather than to login: the daemon talks to the
 # compositor (to place the virtual output and to map the tablet's touch and pen
 # onto it), so starting before KWin exists would leave it retrying for nothing.
@@ -13,8 +13,8 @@ Type=simple
 # baked-in resolution and disables auto-resolution, so the display would stop
 # following the tablet. Without it the daemon generates an EDID at runtime for
 # whatever resolution is configured or reported.
-ExecStart=%h/.local/bin/uscreen --helper %h/.local/bin/evdi_helper start
-ExecStop=%h/.local/bin/uscreen stop
+ExecStart=%h/.local/bin/slate --helper %h/.local/bin/evdi_helper start
+ExecStop=%h/.local/bin/slate stop
 Restart=on-failure
 RestartSec=3
 StandardOutput=journal

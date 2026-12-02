@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import android.Manifest
 import android.app.Notification
@@ -88,7 +88,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private const val LOCK_CHANNEL = "uscreen_lock"
+private const val LOCK_CHANNEL = "slate_lock"
 private const val LOCK_NOTIFICATION_ID = 4242
 
 /// Screen pinning makes Android show an "App pinned" notice. The lock overlay already
@@ -144,7 +144,7 @@ class MainActivity : FragmentActivity() {
         if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
             Toast.makeText(
                 this,
-                "Turn on notifications for UScreen so it can lock when the PC locks while the app is in the background.",
+                "Turn on notifications for Slate so it can lock when the PC locks while the app is in the background.",
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -167,12 +167,12 @@ class MainActivity : FragmentActivity() {
     private fun lockForPc() {
         val can = BiometricManager.from(this).canAuthenticate(unlockAuthenticators)
         if (can != BiometricManager.BIOMETRIC_SUCCESS) {
-            Log.i("UScreen", "PC locked, but no tablet screen lock is set up: not locking the app")
+            Log.i("Slate", "PC locked, but no tablet screen lock is set up: not locking the app")
             return
         }
         appLocked = true
         backWhileLocked?.isEnabled = true
-        Log.i("UScreen", "App locked: PC is locked (resumed=$resumed)")
+        Log.i("Slate", "App locked: PC is locked (resumed=$resumed)")
         if (resumed) startPinning()
         if (LockOverlay.canShow(this)) {
             // Covers whatever app is in front, including this one.
@@ -180,7 +180,7 @@ class MainActivity : FragmentActivity() {
         } else {
             // Without the overlay permission the best we can do is a
             // notification that opens the app.
-            Log.w("UScreen", "No 'Display over other apps' permission: showing a notification instead")
+            Log.w("Slate", "No 'Display over other apps' permission: showing a notification instead")
             showLockNotification()
         }
     }
@@ -192,7 +192,7 @@ class MainActivity : FragmentActivity() {
         try {
             startLockTask()
         } catch (e: Exception) {
-            Log.w("UScreen", "Could not pin the screen: ${e.message}")
+            Log.w("Slate", "Could not pin the screen: ${e.message}")
         }
     }
 
@@ -218,7 +218,7 @@ class MainActivity : FragmentActivity() {
         )
         val note = Notification.Builder(this, LOCK_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-            .setContentTitle("UScreen is locked")
+            .setContentTitle("Slate is locked")
             .setContentText("The computer's screen is locked. Unlock to continue.")
             .setCategory(Notification.CATEGORY_ALARM)
             .setFullScreenIntent(open, true)
@@ -232,7 +232,7 @@ class MainActivity : FragmentActivity() {
     /// separate prompt. Any prompt still on screen is dismissed.
     private fun unlockForPc() {
         if (!appLocked) return
-        Log.i("UScreen", "Unlocked with the PC")
+        Log.i("Slate", "Unlocked with the PC")
         unlockPrompt?.cancelAuthentication()
         appLocked = false
         backWhileLocked?.isEnabled = false
@@ -246,18 +246,18 @@ class MainActivity : FragmentActivity() {
     private fun requestUnlock() {
         // One prompt at a time: repeated taps while it is up do nothing.
         if (unlockPrompt != null) return
-        Log.i("UScreen", "Unlock requested")
+        Log.i("Slate", "Unlock requested")
         val prompt = BiometricPrompt(
             this,
             ContextCompat.getMainExecutor(this),
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    Log.w("UScreen", "Unlock error $errorCode: $errString")
+                    Log.w("Slate", "Unlock error $errorCode: $errString")
                     unlockPrompt = null
                 }
 
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    Log.i("UScreen", "Unlocked")
+                    Log.i("Slate", "Unlocked")
                     unlockPrompt = null
                     appLocked = false
                     backWhileLocked?.isEnabled = false
@@ -268,7 +268,7 @@ class MainActivity : FragmentActivity() {
             }
         )
         val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Unlock UScreen")
+            .setTitle("Unlock Slate")
             .setSubtitle("The computer's screen is locked")
             .setAllowedAuthenticators(unlockAuthenticators)
             .build()
@@ -301,7 +301,7 @@ class MainActivity : FragmentActivity() {
         touchCapture?.onPcLockKnown = { pcLocked ->
             // Called from the websocket thread; everything below touches UI state.
             runOnUiThread {
-                Log.i("UScreen", "PC lock event: pc_locked=$pcLocked")
+                Log.i("Slate", "PC lock event: pc_locked=$pcLocked")
                 if (pcLocked) lockForPc() else unlockForPc()
             }
         }
@@ -348,7 +348,7 @@ class MainActivity : FragmentActivity() {
                     // before the first frame and costs nothing; it only
                     // restarts anything if the host switched codec while
                     // connected.
-                    Log.i("UScreen", "Host is sending $codec — rebuilding the decoder")
+                    Log.i("Slate", "Host is sending $codec — rebuilding the decoder")
                     val wasRunning = !penOnlyMode
                     if (wasRunning) vr.stop()
                     vr.mimeType = mime
@@ -387,8 +387,8 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            UScreenTheme {
-                UScreenMain(
+            SlateTheme {
+                SlateMain(
                     penOnly = penOnlyMode,
                     showThanks = showThanks,
                     onDismissThanks = { showThanks = false },
@@ -453,12 +453,12 @@ class MainActivity : FragmentActivity() {
             window.attributes = lp
 
             android.util.Log.i(
-                "UScreen",
+                "Slate",
                 "Requested display mode ${best.modeId} @ ${best.refreshRate}Hz " +
                     "(current ${disp.refreshRate}Hz)"
             )
         } catch (e: Exception) {
-            android.util.Log.w("UScreen", "Could not request a refresh rate: ${e.message}")
+            android.util.Log.w("Slate", "Could not request a refresh rate: ${e.message}")
         }
     }
 
@@ -536,7 +536,7 @@ class MainActivity : FragmentActivity() {
             }
         } catch (e: Exception) {
             // Fallback: some Samsung firmwares have issues with insetsController
-            android.util.Log.w("UScreen", "Immersive mode failed: ${e.message}")
+            android.util.Log.w("Slate", "Immersive mode failed: ${e.message}")
         }
     }
 
@@ -578,7 +578,7 @@ class MainActivity : FragmentActivity() {
         // will connect with the new token anyway; reconnecting here as well
         // would leave a second socket behind.
         if (restart && changed && touchCapture?.isControlConnected() == true) {
-            Log.i("UScreen", "New session token — reconnecting")
+            Log.i("Slate", "New session token — reconnecting")
             touchCapture?.disconnect()
             touchCapture?.connect()
             if (!penOnlyMode) {
@@ -646,7 +646,7 @@ private val AppTypography = Typography(
 
 // Mainly neutral, light or dark by the system setting. Green is the accent only:
 // primary, its containers, and the selected states that use them.
-private val UScreenDarkScheme = darkColorScheme(
+private val SlateDarkScheme = darkColorScheme(
         primary = Color(0xFF3DDC84),
         onPrimary = Color(0xFF003919),
         primaryContainer = Color(0xFF0B5C36),
@@ -677,7 +677,7 @@ private val UScreenDarkScheme = darkColorScheme(
 // characterful transitions) on top of the same dark palette.
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun UScreenTheme(content: @Composable () -> Unit) {
+fun SlateTheme(content: @Composable () -> Unit) {
     val lightScheme = lightColorScheme(
             primary = Color(0xFF1B6D3F),
             onPrimary = Color.White,
@@ -705,7 +705,7 @@ fun UScreenTheme(content: @Composable () -> Unit) {
             scrim = Color.Black,
         )
     MaterialExpressiveTheme(
-        colorScheme = if (isSystemInDarkTheme()) UScreenDarkScheme else lightScheme,
+        colorScheme = if (isSystemInDarkTheme()) SlateDarkScheme else lightScheme,
         typography = AppTypography,
         motionScheme = MotionScheme.expressive(),
     ) {
@@ -715,7 +715,7 @@ fun UScreenTheme(content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun UScreenMain(
+fun SlateMain(
     onSurfaceReady: (SurfaceView) -> Unit,
     penOnly: Boolean = false,
     showThanks: Boolean = false,
@@ -939,7 +939,7 @@ fun UScreenMain(
                 ScreenView.Waiting -> BlackStateScreen(
                     icon = Icons.Filled.DesktopWindows,
                     title = "Waiting for your PC",
-                    body = "Start UScreen on the computer to connect.",
+                    body = "Start Slate on the computer to connect.",
                 )
                 ScreenView.Starting, ScreenView.Picture -> Box(modifier = Modifier.fillMaxSize())
             }
@@ -960,7 +960,7 @@ fun UScreenMain(
                 Text(
                     text = "%.0f fps   %.1f Mbps".format(fps, mbps),
                     style = MaterialTheme.typography.labelMedium,
-                    color = UScreenDarkScheme.onSurface,
+                    color = SlateDarkScheme.onSurface,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
@@ -1061,13 +1061,13 @@ fun UScreenMain(
                 // The app icon on its own: no background shape. The launcher art has padding, so it is drawn larger.
                 Image(
                     painter = painterResource(R.drawable.ic_launcher_foreground),
-                    contentDescription = "UScreen",
+                    contentDescription = "Slate",
                     modifier = Modifier.size(96.dp),
                 )
             },
             title = {
                 Text(
-                    "UScreen",
+                    "Slate",
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -1124,7 +1124,7 @@ fun UScreenMain(
                     .padding(16.dp)
             ) {
                 Column {
-                    Text("UScreen is working.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("Slate is working.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(
                         "If it replaced a second monitor for you, a star on GitHub or a compatibility " +
                             "report helps other Linux users find it. This note appears only once.",
@@ -1134,7 +1134,7 @@ fun UScreenMain(
                         Text("Open GitHub", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.clickable {
                                 context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse("https://github.com/majmichu1/UScreen")))
+                                    android.net.Uri.parse("https://github.com/zakkyhidayat/slate")))
                                 onDismissThanks()
                             }.semantics { role = Role.Button }.padding(end = 20.dp))
                         Text("Dismiss", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1155,7 +1155,7 @@ private enum class ScreenView { Graphics, Starting, Waiting, Picture }
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BlackStateScreen(icon: ImageVector, title: String, body: String) {
-    MaterialTheme(colorScheme = UScreenDarkScheme) {
+    MaterialTheme(colorScheme = SlateDarkScheme) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,

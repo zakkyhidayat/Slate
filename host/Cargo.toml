@@ -1,5 +1,5 @@
 [package]
-name = "uscreen"
+name = "slate"
 version = "1.2.15"
 edition = "2021"
 description = "Low-latency USB display server - turns your Android tablet into a second monitor"

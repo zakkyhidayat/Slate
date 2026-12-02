@@ -1,9 +1,9 @@
 # Configuration
 
-Everything is in `~/.config/uscreen/config.toml`. The file is created on first
+Everything is in `~/.config/slate/config.toml`. The file is created on first
 run; every key is optional and a missing key keeps its default. Values outside
 the allowed range are clamped to the nearest allowed one (the daemon logs a
-warning). Most of this can also be changed from `uscreen-gui`, the ⚙ sheet in the tablet app, the tray
+warning). Most of this can also be changed from `slate-gui`, the ⚙ sheet in the tablet app, the tray
 icon or CLI flags (flags win over the file). Restart the daemon, or press
 **Apply**, for a change to take effect.
 
@@ -13,7 +13,7 @@ window only shows them, with a button for KDE's display settings.
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
-| `encoder` | `h264_nvenc` | `h264_nvenc`, `hevc_nvenc`, `h264_vaapi`, `libx264` | Video encoder. `uscreen doctor` shows which ones work on this machine; `uscreen check-encoder -- NAME` tests one without starting the daemon. |
+| `encoder` | `h264_nvenc` | `h264_nvenc`, `hevc_nvenc`, `h264_vaapi`, `libx264` | Video encoder. `slate doctor` shows which ones work on this machine; `slate check-encoder -- NAME` tests one without starting the daemon. |
 | `fps` | `60` | 10–90 | Target frame rate. |
 | `bitrate` | `20000` | 1000–60000 (kbps) | Ceiling for bursts. With constant quality it is `quality`, not this, that sets sharpness. |
 | `quality` | `18` | 12–32 | Sharpness, set on the tablet. Constant-quality target: lower is sharper and uses more bits. |

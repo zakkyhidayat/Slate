@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import kotlin.math.abs
 import kotlin.math.hypot

@@ -9,7 +9,7 @@ differ.
 | | |
 | --- | --- |
 | Date | 2026-08-26 to 2026-08-31 |
-| UScreen | 1.0.0 – 1.1.0 |
+| Slate | 1.0.0 – 1.1.0 |
 | Host | Laptop, NVIDIA GeForce RTX 5060 Laptop GPU, Bazzite (Fedora Atomic) with KDE Plasma 6 on Wayland, kernel 7.2 |
 | Tablet | Samsung Galaxy Tab S9 Ultra (Snapdragon 8 Gen 2), 2960×1848 @ 90 Hz |
 | Link | USB-C cable, adb over USB |

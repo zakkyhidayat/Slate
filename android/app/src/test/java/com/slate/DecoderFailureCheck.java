@@ -1,4 +1,4 @@
-package com.uscreen;
+package com.slate;
 
 import android.media.MediaCodec;
 import java.lang.reflect.Field;

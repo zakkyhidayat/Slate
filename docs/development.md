@@ -25,7 +25,7 @@ Or open `android/` in Android Studio.
 ## Running and testing
 
 ```bash
-RUST_LOG=uscreen=debug uscreen start      # in a terminal, with the tablet attached
+RUST_LOG=slate=debug slate start      # in a terminal, with the tablet attached
 cargo test --release --manifest-path host/Cargo.toml
 cargo clippy --release --manifest-path host/Cargo.toml
 cd android && ./gradlew lintDebug
@@ -35,7 +35,7 @@ cc -O2 -Ihost/evdi -o /tmp/evdi_idle_test host/evdi/evdi_idle_test.c -levdi -lpt
 
 `scripts/fake-tablet.py` pretends to be a tablet on the loopback ports
 (authenticates, reports a resolution, acks frames). With
-`USCREEN_FAKE_TABLET=fake1,fake2` and `max_tablets = 2` it exercises a
+`SLATE_FAKE_TABLET=fake1,fake2` and `max_tablets = 2` it exercises a
 second pipeline without a second device.
 
 ## Project layout
@@ -47,11 +47,11 @@ host/              Rust daemon
   src/encoder.rs     optional in-process libavcodec encoder
   src/stream.rs      TCP video server, session token, IDR-aware backlog skipping
   src/input.rs       WebSocket input server, uinput devices, KWin mapping
-  src/config.rs      ~/.config/uscreen/config.toml
+  src/config.rs      ~/.config/slate/config.toml
   src/runtime.rs     per-user runtime dir: FIFO, session token
   src/latency.rs     end-to-end latency measurement
   src/update.rs      release check (report only)
-  src/doctor.rs      `uscreen doctor`
+  src/doctor.rs      `slate doctor`
   src/osk.rs         KDE on-screen keyboard suppression over D-Bus
   src/kwin.rs        KWin D-Bus calls, through busctl or qdbus
   src/vdisplay.rs    EVDI discovery via sysfs
@@ -67,7 +67,7 @@ docs/              this documentation and the GitHub Pages site
 ## Command line
 
 ```
-uscreen [OPTIONS] [COMMAND]
+slate [OPTIONS] [COMMAND]
 
 COMMANDS
   start           start the daemon
@@ -76,7 +76,7 @@ COMMANDS
   list-displays   list EVDI displays
   doctor          diagnose the setup and print fixes
 
-OPTIONS (override ~/.config/uscreen/config.toml for this run only)
+OPTIONS (override ~/.config/slate/config.toml for this run only)
   --encoder <NAME>      h264_nvenc, hevc_nvenc, h264_vaapi, libx264
   --fps <N>             frame rate (30–90)
   --bitrate <KBPS>      bitrate ceiling
@@ -115,7 +115,7 @@ against the host's ffmpeg at runtime. `ten_bit` is not available on this path.
 
 ```bash
 cd android
-keytool -genkeypair -keystore uscreen-release.keystore -alias uscreen \
+keytool -genkeypair -keystore slate-release.keystore -alias slate \
         -keyalg RSA -keysize 2048 -validity 10000
 # keystore.properties: storeFile / storePassword / keyAlias / keyPassword
 ./gradlew assembleRelease     # app/build/outputs/apk/release/app-release.apk
@@ -129,7 +129,7 @@ every future release or users cannot update in place.
 Binaries are built in a Debian 12 container so they run on any current glibc:
 
 ```bash
-distrobox create --image debian:12 --name uscreen-build
+distrobox create --image debian:12 --name slate-build
 # inside: build-essential pkg-config libdrm-dev git dpkg-dev fakeroot rpm curl,
 #         the X11/Wayland dev packages for the GUI, and rustup
 
@@ -138,7 +138,7 @@ GH_TOKEN=... make publish NOTES=release-notes.md
 
 `make publish` runs `scripts/build-release.sh` and `packaging/build-packages.sh`,
 refuses to continue unless all five release files exist, creates the GitHub
-release for the already-pushed tag (titled *UScreen X.Y.Z — USB second monitor
+release for the already-pushed tag (titled *Slate X.Y.Z — USB second monitor
 for Linux with S Pen support*) and uploads everything plus `SHA256SUMS`.
 
 Before that, for a new version:

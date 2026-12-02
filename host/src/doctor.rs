@@ -1,4 +1,4 @@
-//! `uscreen doctor` — one-shot check of everything that has to be true for the
+//! `slate doctor` — one-shot check of everything that has to be true for the
 //! pipeline to work, with an actionable hint for every failure.
 //!
 //! This is deliberately the first thing to run whenever the stream "is laggy
@@ -110,7 +110,7 @@ fn check_modules(r: &mut Report) {
                 // where evdi is already resident. Both halves matter.
                 r.hint(
                     "for every boot: echo 'options evdi initial_device_count=2' | sudo tee \
-                     /etc/modprobe.d/uscreen-evdi.conf && sudo modprobe -r evdi && sudo modprobe evdi",
+                     /etc/modprobe.d/slate-evdi.conf && sudo modprobe -r evdi && sudo modprobe evdi",
                 );
             }
         }
@@ -132,7 +132,7 @@ fn check_modules(r: &mut Report) {
             Ok(_) => r.line(Level::Ok, "uinput device", "writable"),
             Err(e) => {
                 r.line(Level::Fail, "uinput device", &format!("not writable: {}", e));
-                r.hint("sudo install -Dm644 packaging/60-uscreen-uinput.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger --name-match=uinput");
+                r.hint("sudo install -Dm644 packaging/60-slate-uinput.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger --name-match=uinput");
             }
         }
     }
@@ -204,12 +204,12 @@ async fn check_tools(r: &mut Report, cfg: &FileConfig) {
 /// The check that matters most: more than one helper or encoder means several
 /// processes are writing/reading the same FIFO and every frame is corrupt.
 async fn check_processes(r: &mut Report) {
-    let daemons = pids_exact("uscreen").await;
+    let daemons = pids_exact("slate").await;
     let helpers = pids_exact("evdi_helper").await;
     let encoders = pids_full(&format!("ffmpeg.*{}", fifo_path())).await;
 
     // The PID file is the daemon's single slot; anything running beside it is
-    // untracked and `uscreen stop` will never reach it.
+    // untracked and `slate stop` will never reach it.
     let pid_file = crate::get_pid_path();
     let tracked: Option<u32> = std::fs::read_to_string(&pid_file)
         .ok()
@@ -225,9 +225,9 @@ async fn check_processes(r: &mut Report) {
         None => r.line(Level::Ok, "daemon", "not running"),
     }
 
-    // `pgrep -x uscreen` also matches this very process — excluding it is not
+    // `pgrep -x slate` also matches this very process — excluding it is not
     // cosmetic: reporting ourselves as an orphan would send the user off to
-    // `pkill -x uscreen` chasing a process that never existed.
+    // `pkill -x slate` chasing a process that never existed.
     let self_pid = std::process::id();
     let untracked: Vec<u32> = daemons
         .iter()
@@ -237,10 +237,10 @@ async fn check_processes(r: &mut Report) {
     if !untracked.is_empty() {
         r.line(
             Level::Fail,
-            "orphaned uscreen daemons",
+            "orphaned slate daemons",
             &format!("{:?}", untracked),
         );
-        r.hint("these fight over the same FIFO and ports — kill them: pkill -x uscreen");
+        r.hint("these fight over the same FIFO and ports — kill them: pkill -x slate");
     }
 
     // Several helpers are fine with several tablets — each writes its own
@@ -418,12 +418,12 @@ async fn check_tablet(r: &mut Report, cfg: &FileConfig) {
     }
 
     let mut pm_args: Vec<&str> = dev_args.iter().map(|s| s.as_str()).collect();
-    pm_args.extend_from_slice(&["shell", "pm", "list", "packages", "com.uscreen"]);
+    pm_args.extend_from_slice(&["shell", "pm", "list", "packages", "com.slate"]);
     if let Some(out) = output_of("adb", &pm_args).await {
-        if out.contains("com.uscreen") {
+        if out.contains("com.slate") {
             r.line(Level::Ok, "tablet app", "installed");
         } else {
-            r.line(Level::Fail, "tablet app", "com.uscreen not installed");
+            r.line(Level::Fail, "tablet app", "com.slate not installed");
             r.hint("adb install android/app/build/outputs/apk/debug/app-debug.apk");
         }
     }
@@ -556,12 +556,12 @@ async fn check_osk(r: &mut Report) {
             &format!("{} — pen and touch mapping is manual here", session),
         );
         if std::env::var("XDG_SESSION_TYPE").is_ok_and(|t| t == "x11") && !command_exists("xinput") {
-            r.hint("install the `xinput` package and UScreen maps the pen and touch itself on X11");
+            r.hint("install the `xinput` package and Slate maps the pen and touch itself on X11");
         } else {
             r.hint(
-                "UScreen maps the tablet's input onto its screen automatically on KDE Plasma, \
-                 Hyprland, GNOME (Wayland) and X11 sessions. Elsewhere, assign the \"UScreen \
-                 Pen\" and \"UScreen Touch\" devices to the UScreen output in your desktop's \
+                "Slate maps the tablet's input onto its screen automatically on KDE Plasma, \
+                 Hyprland, GNOME (Wayland) and X11 sessions. Elsewhere, assign the \"Slate \
+                 Pen\" and \"Slate Touch\" devices to the Slate output in your desktop's \
                  settings.",
             );
         }
@@ -587,7 +587,7 @@ async fn check_osk(r: &mut Report) {
     }
 
     // KWin 6.8.2 crashes the whole desktop when a virtual (EVDI) screen is
-    // shown, which is what UScreen's screen is to it (KDE bug 527984).
+    // shown, which is what Slate's screen is to it (KDE bug 527984).
     if let Some(text) = output_of("kwin_wayland", &["--version"]).await {
         match kwin_version(&text) {
             Some((6, 8, 2)) => {
@@ -631,7 +631,7 @@ async fn check_osk(r: &mut Report) {
 
 /// Whether plugging the cable in is actually enough on its own.
 async fn check_autostart(r: &mut Report) {
-    match output_of("systemctl", &["--user", "is-enabled", "uscreen.service"]).await {
+    match output_of("systemctl", &["--user", "is-enabled", "slate.service"]).await {
         Some(v) if v.trim() == "enabled" => {
             r.line(Level::Ok, "start with the desktop", "enabled");
         }
@@ -641,7 +641,7 @@ async fn check_autostart(r: &mut Report) {
                 "start with the desktop",
                 "disabled — the daemon must be started by hand",
             );
-            r.hint("systemctl --user enable --now uscreen.service");
+            r.hint("systemctl --user enable --now slate.service");
         }
         None => {}
     }
@@ -745,7 +745,7 @@ async fn check_colour(r: &mut Report) {
                 if icc.is_empty() {
                     r.line(Level::Warn, "colour profile", "none assigned to the virtual display");
                     r.hint(
-                        "System Settings → Display → pick the UScreen display → Color Profile. \
+                        "System Settings → Display → pick the Slate display → Color Profile. \
                          A generic sRGB profile is the right baseline; a measured one needs a \
                          colorimeter pointed at the tablet.",
                     );
@@ -782,7 +782,7 @@ fn check_config(r: &mut Report, cfg: &FileConfig) {
             );
             r.hint(&format!(
                 "for this boot: echo 1 | sudo tee /sys/devices/evdi/add   (repeat {} time(s)); \
-                 for every boot: initial_device_count={} in /etc/modprobe.d/uscreen-evdi.conf",
+                 for every boot: initial_device_count={} in /etc/modprobe.d/slate-evdi.conf",
                 cfg.max_tablets - cards, cfg.max_tablets
             ));
         }
@@ -806,7 +806,7 @@ fn check_config(r: &mut Report, cfg: &FileConfig) {
                 raw_bitrate / 1000,
                 cfg.bitrate / 1000),
         );
-        r.hint("rewrite it via uscreen-gui (or the tablet settings) to make the file agree");
+        r.hint("rewrite it via slate-gui (or the tablet settings) to make the file agree");
     } else {
         r.line(
             Level::Ok,
@@ -844,7 +844,7 @@ fn check_config(r: &mut Report, cfg: &FileConfig) {
 }
 
 pub async fn run() -> Result<()> {
-    println!("=== uscreen doctor ===");
+    println!("=== slate doctor ===");
 
     let mut r = Report::new();
     // Loaded once: every load logs a warning when it clamps a stale value, and

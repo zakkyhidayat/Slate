@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 /** Persisted user settings on the tablet side. */
 class Prefs(context: Context) {
     private val sp: SharedPreferences =
-        context.getSharedPreferences("uscreen", Context.MODE_PRIVATE)
+        context.getSharedPreferences("slate", Context.MODE_PRIVATE)
 
     companion object {
         /**

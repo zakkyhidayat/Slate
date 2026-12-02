@@ -1,11 +1,13 @@
-# UScreen for Linux — Android Tablet as a USB Second Monitor
+# Slate for Linux — Android Tablet as a USB Second Monitor
 
-**UScreen is an open-source SuperDisplay alternative for Linux.** It turns an
+**Slate is an open-source SuperDisplay alternative for Linux.** It turns an
 Android 8.1+ tablet into a real extended USB display and a pressure-sensitive
 graphics tablet, with touch, S Pen pressure, tilt, eraser and stylus-button
 support.
 
-UScreen uses a direct ADB-over-USB connection — no Wi-Fi, USB tethering,
+Slate is a fork of [UScreen](https://github.com/majmichu1/UScreen) by majmichu1, used under the MIT license.
+
+Slate uses a direct ADB-over-USB connection — no Wi-Fi, USB tethering,
 dummy HDMI plug or cloud account required. Screen and input data never leave
 the cable.
 
@@ -13,14 +15,14 @@ Tested on Bazzite (KDE Plasma, Wayland, NVIDIA) with a Samsung Galaxy Tab S9
 Ultra. Packages and installation instructions cover Bazzite, Fedora,
 Ubuntu/Debian, Arch Linux and openSUSE.
 
-[**Download the latest release**](https://github.com/majmichu1/UScreen/releases/latest)
+[**Download the latest release**](https://github.com/zakkyhidayat/slate/releases/latest)
 · [Install](#quick-install)
 · [Compatibility](docs/compatibility.md)
 · [Benchmarks](docs/benchmarks.md)
 · [FAQ](#faq)
-· [Website](https://majmichu1.github.io/UScreen/)
+· [Website](https://github.com/zakkyhidayat/slate)
 
-## Why UScreen?
+## Why Slate?
 
 - **A real second monitor, not a mirror.** A virtual display is created
   through the EVDI kernel module; the tablet appears in your display settings
@@ -42,28 +44,28 @@ Ubuntu/Debian, Arch Linux and openSUSE.
 ## Quick install
 
 **1. Linux side** — pick the file for your distribution from the
-[latest release](https://github.com/majmichu1/UScreen/releases/latest):
+[latest release](https://github.com/zakkyhidayat/slate/releases/latest):
 
 | file | distribution |
 | --- | --- |
-| `uscreen_<ver>_amd64.deb` | Debian 12+, Ubuntu 22.04+, Mint, Pop — `sudo apt install ./uscreen_*.deb` |
-| `uscreen-<ver>-1.x86_64.rpm` | openSUSE (`zypper install`), Fedora (RPM Fusion first, then `dnf install --allowerasing`) |
-| `uscreen-<ver>-PKGBUILD.tar.gz` | Arch and derivatives — `mkdir uscreen && tar xf uscreen-*-PKGBUILD.tar.gz -C uscreen && cd uscreen && makepkg -si` |
-| `uscreen-<ver>-linux-x86_64.tar.gz` | Bazzite, Nobara, anything else — extract, `./scripts/install.sh` |
+| `slate_<ver>_amd64.deb` | Debian 12+, Ubuntu 22.04+, Mint, Pop — `sudo apt install ./slate_*.deb` |
+| `slate-<ver>-1.x86_64.rpm` | openSUSE (`zypper install`), Fedora (RPM Fusion first, then `dnf install --allowerasing`) |
+| `slate-<ver>-PKGBUILD.tar.gz` | Arch and derivatives — `mkdir slate && tar xf slate-*-PKGBUILD.tar.gz -C slate && cd slate && makepkg -si` |
+| `slate-<ver>-linux-x86_64.tar.gz` | Bazzite, Nobara, anything else — extract, `./scripts/install.sh` |
 
-Then `systemctl --user enable --now uscreen` (the tarball installer does this
+Then `systemctl --user enable --now slate` (the tarball installer does this
 for you). Full details, including what the installer changes on the system,
 in [docs/installation.md](docs/installation.md).
 
-**2. Tablet** — install `uscreen.apk` and enable USB debugging (Settings →
+**2. Tablet** — install `slate.apk` and enable USB debugging (Settings →
 Developer options).
 
 **3. Plug in.** The daemon forwards the ports, launches the app and the
-tablet shows up as a monitor. `uscreen doctor` diagnoses anything that is off.
+tablet shows up as a monitor. `slate doctor` diagnoses anything that is off.
 
 Update both halves together: since 1.1.0 they share a session token.
 
-If UScreen replaced a second monitor for you, a star on the repo and a
+If Slate replaced a second monitor for you, a star on the repo and a
 [compatibility report](https://github.com/majmichu1/UScreen/issues/new?template=compatibility.yml)
 help the next Linux user find it.
 
@@ -99,7 +101,7 @@ The tablet's hardware decoder is most of the budget (~15 ms), the USB hop
 Checked against official project documentation in August 2026; corrections
 welcome.
 
-| | UScreen | [SuperDisplay](https://superdisplay.app/) | [Weylus](https://github.com/H-M-H/Weylus) | [Sunshine](https://github.com/LizardByte/Sunshine) + Moonlight | [spacedesk](https://www.spacedesk.net/) |
+| | Slate | [SuperDisplay](https://superdisplay.app/) | [Weylus](https://github.com/H-M-H/Weylus) | [Sunshine](https://github.com/LizardByte/Sunshine) + Moonlight | [spacedesk](https://www.spacedesk.net/) |
 | --- | --- | --- | --- | --- | --- |
 | Linux host | **yes** | no (Windows, macOS) | yes | yes | no (Windows) |
 | Real extended display | **yes** (EVDI) | yes | needs a separate virtual-display setup | needs an existing or dummy display | yes |
@@ -122,8 +124,8 @@ extended display, pressure but no tilt.
 
 ## Settings
 
-Everything lives in `~/.config/uscreen/config.toml` and is reachable from
-`uscreen-gui`, the ⚙ sheet in the tablet app, the tray icon, or CLI flags.
+Everything lives in `~/.config/slate/config.toml` and is reachable from
+`slate-gui`, the ⚙ sheet in the tablet app, the tray icon, or CLI flags.
 Every key, with its default and range, is in [docs/configuration.md](docs/configuration.md).
 
 The tablet sends bitrate and frame-rate changes when you press **Apply**.
@@ -154,12 +156,12 @@ settings from the computer.
   Before saving, the GUI tests whether the selected encoder can encode a frame.
   If it cannot, a warning shows the cause and the saved settings and running
   daemon are left unchanged. The same read-only check is available as
-  `uscreen check-encoder -- h264_vaapi`.
+  `slate check-encoder -- h264_vaapi`.
 - **Stream detail** — set on the tablet (Full or Half). Half sends a quarter of
   the pixels for a ~6 ms lower decode time at the cost of softer text.
 - **VAAPI on a laptop with two GPUs** — the daemon picks the first render node
   that really encodes a frame (NVIDIA's cannot, through VAAPI); to choose
-  yourself set `vaapi_device = "/dev/dri/renderD129"`. `uscreen doctor` says
+  yourself set `vaapi_device = "/dev/dri/renderD129"`. `slate doctor` says
   which node is in use.
 - **Black screen in graphics tablet mode** — on by default, in the tablet's ⚙:
   the explanation shows for eight seconds, then the screen goes fully black
@@ -191,7 +193,7 @@ Other desktops get the display and the stream; mapping is manual there.
 **Which Android versions?** 8.1 and newer.
 
 **Is anything sent to the cloud?** No. Screen and input data never leave the
-cable, and UScreen makes no outbound requests of its own.
+cable, and Slate makes no outbound requests of its own.
 
 **How do I uninstall it completely?** [SECURITY.md](SECURITY.md#how-to-uninstall-completely)
 lists every file.
@@ -210,7 +212,7 @@ More in [docs/faq.md](docs/faq.md).
 Regular releases go out **on Saturday evenings (US Eastern time)**, with
 everything fixed that week; the [changelog](CHANGELOG.md) collects it under
 *Unreleased* until then. A fix ships straight away only when people cannot use
-UScreen without it — a broken install, a black screen on a common setup. If
+Slate without it — a broken install, a black screen on a common setup. If
 you need something sooner, `main` is always buildable
 ([docs/development.md](docs/development.md)).
 
@@ -221,7 +223,7 @@ Update the Linux side and the APK together; they are versioned as one.
 Shipped: extended display over USB, S Pen with pressure/tilt/eraser, graphics-
 tablet mode switchable from the tablet, plug-and-play with autostart, tray
 icon, any-side placement, several tablets, HEVC and 10-bit,
-packages for five distribution families, `uscreen doctor`, measured latency.
+packages for five distribution families, `slate doctor`, measured latency.
 
 Next: **AOA transport** — removing the USB-debugging requirement, the last
 step between this and simply plugging a cable in. Input mapping on

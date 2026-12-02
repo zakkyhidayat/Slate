@@ -1,4 +1,4 @@
-name: Build UScreen
+name: Build Slate
 
 on:
   push:
@@ -47,10 +47,10 @@ jobs:
       - name: Upload host binaries
         uses: actions/upload-artifact@v4
         with:
-          name: uscreen-linux-x86_64
+          name: slate-linux-x86_64
           path: |
-            target/release/uscreen
-            target/release/uscreen-gui
+            target/release/slate
+            target/release/slate-gui
 
   build-android:
     name: Build Android APK
@@ -78,5 +78,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: uscreen-android-debug
+          name: slate-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk

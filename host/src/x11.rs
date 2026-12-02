@@ -255,7 +255,7 @@ pub async fn primary_output(ours: &[String]) -> Option<String> {
 }
 
 /// Whether the `xinput` device `listed` is `wanted` or one of its sub-devices
-/// (`"UScreen Pen Pen (0)"`), and not the next tablet's `"UScreen Pen 2"`.
+/// (`"Slate Pen Pen (0)"`), and not the next tablet's `"Slate Pen 2"`.
 fn belongs_to(listed: &str, wanted: &str) -> bool {
     match listed.strip_prefix(wanted) {
         Some("") => true,
@@ -365,13 +365,13 @@ DVI-I-1-1 connected (normal left inverted right x axis y axis) 314mm x 195mm\n\
 
     #[test]
     fn matches_a_device_and_its_sub_devices_but_not_the_next_tablet() {
-        assert!(belongs_to("UScreen Pen", "UScreen Pen"));
-        assert!(belongs_to("UScreen Pen Pen (0)", "UScreen Pen"));
-        assert!(!belongs_to("UScreen Pen 2", "UScreen Pen"));
-        assert!(!belongs_to("UScreen Pen 2 stylus", "UScreen Pen"));
-        assert!(!belongs_to("UScreen Pen 3 eraser", "UScreen Pen"));
-        assert!(belongs_to("UScreen Pen 2 stylus", "UScreen Pen 2"));
-        assert!(!belongs_to("UScreen Pointer", "UScreen Pen"));
-        assert!(belongs_to("UScreen Pen 2", "UScreen Pen 2"));
+        assert!(belongs_to("Slate Pen", "Slate Pen"));
+        assert!(belongs_to("Slate Pen Pen (0)", "Slate Pen"));
+        assert!(!belongs_to("Slate Pen 2", "Slate Pen"));
+        assert!(!belongs_to("Slate Pen 2 stylus", "Slate Pen"));
+        assert!(!belongs_to("Slate Pen 3 eraser", "Slate Pen"));
+        assert!(belongs_to("Slate Pen 2 stylus", "Slate Pen 2"));
+        assert!(!belongs_to("Slate Pointer", "Slate Pen"));
+        assert!(belongs_to("Slate Pen 2", "Slate Pen 2"));
     }
 }

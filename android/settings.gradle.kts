@@ -17,5 +17,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "uscreen"
+rootProject.name = "slate"
 include(":app")

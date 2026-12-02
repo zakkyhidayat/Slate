@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import android.content.Context
 import android.content.Intent
@@ -24,7 +24,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  *
  * The activity cannot be brought to the front from the background on its
  * own, so this window does the covering: it sits above whatever app is in
- * front, swallows every touch and key, and its Unlock button brings UScreen
+ * front, swallows every touch and key, and its Unlock button brings Slate
  * back to ask for the tablet's pattern or fingerprint. It needs the user's
  * "Display over other apps" permission.
  *
@@ -51,7 +51,7 @@ object LockOverlay {
             setViewTreeSavedStateRegistryOwner(lifecycleOwner)
             setViewTreeViewModelStoreOwner(lifecycleOwner)
             setContent {
-                UScreenTheme {
+                SlateTheme {
                     LockScreen(onUnlock = { openForUnlock(app) })
                 }
             }

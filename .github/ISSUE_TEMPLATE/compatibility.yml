@@ -4,7 +4,7 @@ labels: [compatibility]
 body:
   - type: markdown
     attributes:
-      value: "Thanks — every report becomes a row in docs/compatibility.md. Most of this is in the output of `uscreen doctor`."
+      value: "Thanks — every report becomes a row in docs/compatibility.md. Most of this is in the output of `slate doctor`."
   - type: dropdown
     id: result
     attributes:
@@ -39,7 +39,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: UScreen version and how you installed it
+      label: Slate version and how you installed it
       placeholder: "1.1.0, .deb"
     validations:
       required: true

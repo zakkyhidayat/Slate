@@ -1,11 +1,11 @@
 # Changelog
 
 Full notes for each version are on the
-[releases page](https://github.com/majmichu1/UScreen/releases).
+[releases page](https://github.com/zakkyhidayat/slate/releases).
 
 ## Unreleased — Wi-Fi and update check removed
 
-UScreen now drives tablets over the USB cable only, and makes no outbound
+Slate now drives tablets over the USB cable only, and makes no outbound
 requests of its own.
 
 - Resolution, rotation, sharpness and stream detail are set in the tablet's
@@ -19,11 +19,11 @@ requests of its own.
   display upright (its size is turned), so the desktop is not stretched.
   Upside down is no longer offered on the tablet.
 
-- Removed the daily update check from the daemon, the tray, `uscreen doctor`,
+- Removed the daily update check from the daemon, the tray, `slate doctor`,
   the settings window and the Android app. The `check_updates` setting is gone.
-  The version line in `uscreen doctor` shows the running version only.
+  The version line in `slate doctor` shows the running version only.
 
-- Removed `uscreen wifi` and the Wi-Fi reconnect. Devices reached over the
+- Removed `slate wifi` and the Wi-Fi reconnect. Devices reached over the
   network are ignored.
 - Removed the `wifi_address` and `adb_transport` settings. An existing config
   keeps working: the daemon ignores the keys, and the settings window drops
@@ -106,14 +106,14 @@ Computer and app both changed (touchpad mode), so update the app too.
   in the tablet's settings makes fingers move the computer's pointer like a
   laptop touchpad. Tap clicks, tap and drag drags, two fingers scroll, a
   two-finger tap right-clicks, three fingers middle-click. The pen is not
-  affected. The computer gets a plain mouse device ("UScreen Touchpad"), made
+  affected. The computer gets a plain mouse device ("Slate Touchpad"), made
   the first time it is used.
 - The video port no longer asks for a keyframe before the client has shown the
   session token. Any local process can open that port, and until now it could
   make the encoder send a keyframe, and so a burst of bitrate to the real
   tablet, as often as it liked. It could not see anything: the connection was
   dropped after three seconds, as before.
-- `uscreen doctor` points out that an NVIDIA GPU is also in the machine when
+- `slate doctor` points out that an NVIDIA GPU is also in the machine when
   the encoder is VAAPI. Measured on a laptop with an Intel iGPU and an NVIDIA
   GPU drawing the desktop: with VAAPI, steady motion at full size made frames
   queue up in front of the encoder after 20-30 seconds, while NVENC did not.
@@ -138,8 +138,8 @@ Computer and app both changed (touchpad mode), so update the app too.
 - The settings window checks that the chosen encoder really works before it
   saves, and says so instead of reporting success for one that will not start
   ([#47](https://github.com/majmichu1/UScreen/pull/47) by H234598). The same
-  check is available as `uscreen check-encoder -- h264_nvenc`.
-- `uscreen doctor` no longer says every KWin 6.8.2 crashes: patched 6.8.2
+  check is available as `slate check-encoder -- h264_nvenc`.
+- `slate doctor` no longer says every KWin 6.8.2 crashes: patched 6.8.2
   packages exist (Arch's `6.8.2-2`), and the warning now says so.
 - Docs: how to build the Arch package from the PKGBUILD archive
   ([#42](https://github.com/majmichu1/UScreen/issues/42)), and why the
@@ -152,7 +152,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   longer logs "Cannot reach KWin over D-Bus" at start, which read like a
   fault and was not one ([#41](https://github.com/majmichu1/UScreen/issues/41)).
   Plasma behaves as before.
-- `uscreen doctor` warns when KDE's compositor is version 6.8.2, which crashes
+- `slate doctor` warns when KDE's compositor is version 6.8.2, which crashes
   the whole desktop when a virtual display is shown
   ([KDE bug 527984](https://bugs.kde.org/show_bug.cgi?id=527984); fixed on the
   Plasma 6.8 branch on 29 October 2026, first seen on 6.8.2, 6.8.1 is fine),
@@ -202,7 +202,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   whichever driver loaded first — NVIDIA's when it won, and NVIDIA's VAAPI
   cannot encode, so Intel or AMD next to it went unused and the encoder fell
   back to the CPU. `vaapi_device` in the config chooses a node by hand, and
-  `uscreen doctor` shows the one in use.
+  `slate doctor` shows the one in use.
 
 ## 1.2.9 — 2026-10-10
 
@@ -241,7 +241,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   frames, tip up and then proximity out, like the touch-down already was.
 - Wireless debugging found by name (Android 11's `adb-…._adb-tls-connect._tcp`
   serials, which have no colon) is recognised as Wi-Fi instead of USB, in the
-  daemon and in `uscreen doctor`.
+  daemon and in `slate doctor`.
 - App: the app's data is no longer included in Android backups; it holds the
   session token the daemon hands the tablet.
 
@@ -261,7 +261,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   Wacom Tablet → Map to Monitor writes, with the monitor's identity taken from
   mutter itself; on X11 it runs `xinput map-to-output` and `xrandr` (the
   `xinput` package is needed). Neither is confirmed on real hardware yet — the
-  log shows each step and `uscreen doctor` says which path is in use. Also,
+  log shows each step and `slate doctor` says which path is in use. Also,
   the daemon no longer spends three seconds waiting for `kscreen-doctor` on
   desktops that do not have it.
 - Fix: red and blue swapped on the tablet (a blue desktop arriving orange).
@@ -283,13 +283,13 @@ Computer and app both changed (touchpad mode), so update the app too.
   `cosmic-randr` answer.
 - App: the S Pen button is also recognised when a Samsung build reports it as
   a secondary mouse button rather than the stylus button.
-- `uscreen doctor` flags Android's Night Light and Xiaomi's Reading mode, not
+- `slate doctor` flags Android's Night Light and Xiaomi's Reading mode, not
   only Samsung's blue light filter. They warm the picture too, and a schedule
   makes it look right in the afternoon and wrong in the evening.
 - App: the settings sheet scrolls. On a short landscape screen, like a Fire 7's
   600 px, everything below the first few settings was out of reach
   ([#27](https://github.com/majmichu1/UScreen/issues/27)).
-- `uscreen doctor` no longer reports a FAIL for KWin on desktops that are not
+- `slate doctor` no longer reports a FAIL for KWin on desktops that are not
   Plasma; it says the mapping is manual there
   ([#26](https://github.com/majmichu1/UScreen/issues/26)).
 
@@ -326,7 +326,7 @@ Computer and app both changed (touchpad mode), so update the app too.
 - The encoder check at start tries the configured encoder twice, three
   seconds apart, before replacing it — at login a hybrid laptop's discrete GPU
   can still be waking up, and the replacement is saved to the config. When it
-  does replace it, the log and `uscreen doctor` now say what ffmpeg reported
+  does replace it, the log and `slate doctor` now say what ffmpeg reported
   instead of only that it failed.
 - Several tablets: a slot with no EVDI device of its own is now refused with a
   message saying what to set, instead of starting a session whose helper hunts
@@ -360,7 +360,7 @@ Computer and app both changed (touchpad mode), so update the app too.
 
 - New setting `pointer_handoff` (GUI: *Leave the mouse cursor where the pen
   was lifted*). On, as before, the pen parks the desktop cursor where it was
-  lifted; off, no "UScreen Pointer" device is created at all, so the pen and
+  lifted; off, no "Slate Pointer" device is created at all, so the pen and
   touch drive only the tablet's screen and the mouse stays where it was —
   no more dragging the cursor back from the tablet to carry on working
   ([#18](https://github.com/majmichu1/UScreen/issues/18)). The misplaced
@@ -371,7 +371,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   then libx264), saving the choice. A fresh config said `h264_nvenc`, and on
   a machine without NVIDIA that meant ffmpeg dying on every start while the
   tablet showed a spinner forever
-  ([#15](https://github.com/majmichu1/UScreen/issues/15)). `uscreen doctor`
+  ([#15](https://github.com/majmichu1/UScreen/issues/15)). `slate doctor`
   checks the same way instead of trusting `ffmpeg -encoders`, which lists
   what ffmpeg was built with rather than what works.
 - GUI: the config path no longer draws on top of the status message
@@ -384,7 +384,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   scrolled or clicked things — since the feature was added. A finger that
   Android reclassifies as a palm mid-gesture is also lifted on the host
   rather than left pressed.
-- Daemon: a second daemon started as plain `uscreen` (no subcommand) was not
+- Daemon: a second daemon started as plain `slate` (no subcommand) was not
   recognised as one and could run alongside the first, both fighting for the
   capture device.
 - Helper: the BT.709 chroma coefficients summed to −1, so pure greys and
@@ -414,7 +414,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   no scrollbar and a dead wheel, so on a small or portrait screen the lower
   settings were unreachable ([#14](https://github.com/majmichu1/UScreen/issues/14)).
 - Fix: saving settings from the GUI erased the address remembered by
-  `uscreen wifi`, since the GUI rewrites the whole config file and did not
+  `slate wifi`, since the GUI rewrites the whole config file and did not
   know the field yet.
 
 ## 1.2.3 — 2026-09-15
@@ -422,7 +422,7 @@ Computer and app both changed (touchpad mode), so update the app too.
 - Fix: the virtual monitor no longer exists while no tablet is attached. The
   EVDI helper used to run from daemon start, so the desktop saw a connected
   (if disabled) monitor at every boot — and a KDE layout saved as "only the
-  UScreen screen" came up with the real screens black and no tablet in sight.
+  Slate screen" came up with the real screens black and no tablet in sight.
   The helper now starts when a tablet becomes a screen and stops when it stops
   being one, so the monitor appears and disappears like a cable
   ([#12](https://github.com/majmichu1/UScreen/issues/12)).
@@ -434,7 +434,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   ([#10](https://github.com/majmichu1/UScreen/issues/10)).
 - Packaging: the `.deb` recommends `evdi-dkms` instead of depending on it, so
   a module that fails to build for an unusual kernel no longer leaves
-  `uscreen` unconfigured with its udev rule and modprobe file missing;
+  `slate` unconfigured with its udev rule and modprobe file missing;
   `docs/installation.md` explains building the upstream module on kernels
   newer than the distribution's `evdi-dkms` supports, and the helper's hint
   when no EVDI device appears no longer refers to a Makefile target that
@@ -446,7 +446,7 @@ Computer and app both changed (touchpad mode), so update the app too.
   the real tablet froze on its last frame and the app went black when it
   reconnected. The daemon now stays with the device it is driving for as long
   as it is attached, and when it has to choose it prefers the one that has
-  the UScreen app installed ([#10](https://github.com/majmichu1/UScreen/issues/10)).
+  the Slate app installed ([#10](https://github.com/majmichu1/UScreen/issues/10)).
 
 ## 1.2.2 — 2026-09-14
 
@@ -455,18 +455,18 @@ Computer and app both changed (touchpad mode), so update the app too.
   stylus direction clockwise from the top of the screen, and that was
   decomposed into x and y the other way round
   ([#11](https://github.com/majmichu1/UScreen/issues/11)).
-- `uscreen doctor` tells two Android devices apart from one device reachable
+- `slate doctor` tells two Android devices apart from one device reachable
   two ways, and names them with their model. The daemon drives the first and
   launches the app there, so a second device sitting next to it shows nothing
   — which is worth saying rather than reporting "reachable 2 ways".
 
 ## 1.2.1 — 2026-09-13
 
-- `uscreen wifi` sets the tablet up for wireless use in one step — it switches
+- `slate wifi` sets the tablet up for wireless use in one step — it switches
   its adb to the network, remembers the address and the daemon reconnects to
   it by itself whenever the cable is out, so the adb dance is not something to
   repeat by hand ([#8](https://github.com/majmichu1/UScreen/issues/8)).
-  `uscreen wifi --off` forgets it. The video and input ports stay on loopback.
+  `slate wifi --off` forgets it. The video and input ports stay on loopback.
 - Fix: on Debian- and Ubuntu-based Plasma systems the daemon never mapped the
   tablet's touch and pen onto the virtual display, so they drove the wrong
   screen — plain `qdbus` is Qt5's and is often not installed there, only
@@ -475,10 +475,10 @@ Computer and app both changed (touchpad mode), so update the app too.
   ([#9](https://github.com/majmichu1/UScreen/issues/9),
   [#10](https://github.com/majmichu1/UScreen/issues/10)). The same call path
   carries on-screen-keyboard suppression, which was silently off there too.
-- `uscreen doctor` reports whether KWin can be reached at all, instead of
+- `slate doctor` reports whether KWin can be reached at all, instead of
   leaving the Desktop section empty when it cannot.
-- The settings window now identifies itself to the desktop as `uscreen`, the
-  same name as its menu entry, so the KDE task bar shows the UScreen icon for
+- The settings window now identifies itself to the desktop as `slate`, the
+  same name as its menu entry, so the KDE task bar shows the Slate icon for
   it instead of a generic monitor.
 
 ## 1.2.0 — 2026-09-12
@@ -496,10 +496,10 @@ Computer and app both changed (touchpad mode), so update the app too.
   at 24. The 5-second stats line now also shows how long the compositor
   took to answer and how long the copy took, which is how this was found.
 - Icons: the app, the menu entry, the settings window and the tray now share
-  one UScreen icon (amber tablet and stylus on charcoal) instead of the stock
+  one Slate icon (amber tablet and stylus on charcoal) instead of the stock
   Android tile and a generic display glyph; the tray shows a dimmed variant
   in graphics-tablet mode.
-- `uscreen doctor` warns when Samsung's Motion smoothness is on Standard,
+- `slate doctor` warns when Samsung's Motion smoothness is on Standard,
   which holds the panel at 60 Hz whatever the app asks for.
 - App: *Rotate automatically* in the ⚙ sheet follows the tilt sensor between
   the two landscape directions, so the tablet can be held camera-down for
@@ -523,7 +523,7 @@ Computer and app both changed (touchpad mode), so update the app too.
 - Several tablets at once (`max_tablets`), each as its own screen.
 - Update checks in the app, the GUI and the tray (report only).
 - udev rule for `/dev/uinput`, so input works outside Bazzite.
-- Fixes: PID-file race between daemon restarts, `uscreen stop` matching
+- Fixes: PID-file race between daemon restarts, `slate stop` matching
   unrelated processes, GUI tablet detection with two adb devices, PATH-free
   menu and tray launching, atomic config writes with change logging.
 - Minimum Android is 8.1 (it always was, in practice).
@@ -550,5 +550,5 @@ Computer and app both changed (touchpad mode), so update the app too.
 
 ## 0.3.0 — 2026-08-25
 
-- `uscreen doctor`, end-to-end latency measurement, input mapped to the
+- `slate doctor`, end-to-end latency measurement, input mapped to the
   virtual display (issue #1), optional in-process encoder.

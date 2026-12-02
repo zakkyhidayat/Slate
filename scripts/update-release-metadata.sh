@@ -46,10 +46,10 @@ RULES = {
         (rf"Download {NUM}</a>", f"Download {version}</a>"),
         (rf'releases/latest">{NUM}</a>', f'releases/latest">{version}</a>'),
         (rf'<time datetime="{DAY}">{DAY}</time>', f'<time datetime="{date}">{date}</time>'),
-        (rf"uscreen_{NUM}_amd64\.deb", f"uscreen_{version}_amd64.deb"),
-        (rf"uscreen-{NUM}-1\.x86_64\.rpm", f"uscreen-{version}-1.x86_64.rpm"),
-        (rf"uscreen-{NUM}-PKGBUILD\.tar\.gz", f"uscreen-{version}-PKGBUILD.tar.gz"),
-        (rf"uscreen-{NUM}-linux-x86_64\.tar\.gz", f"uscreen-{version}-linux-x86_64.tar.gz"),
+        (rf"slate_{NUM}_amd64\.deb", f"slate_{version}_amd64.deb"),
+        (rf"slate-{NUM}-1\.x86_64\.rpm", f"slate-{version}-1.x86_64.rpm"),
+        (rf"slate-{NUM}-PKGBUILD\.tar\.gz", f"slate-{version}-PKGBUILD.tar.gz"),
+        (rf"slate-{NUM}-linux-x86_64\.tar\.gz", f"slate-{version}-linux-x86_64.tar.gz"),
     ],
     "docs/llms.txt": [
         (rf"Current version: {NUM} \({DAY}\)", f"Current version: {version} ({date})"),
@@ -66,7 +66,7 @@ RULES = {
     "packaging/deb/control": [
         (rf"^Version: {NUM}$", f"Version: {version}"),
     ],
-    "packaging/rpm/uscreen.spec": [
+    "packaging/rpm/slate.spec": [
         (rf"^Version:(\s+){NUM}$", rf"Version:\g<1>{version}"),
     ],
     "CITATION.cff": [

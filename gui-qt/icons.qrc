@@ -1,11 +1,11 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
   <qresource prefix="/icons">
-    <file alias="uscreen-64.rgba">../packaging/icons/uscreen-64.rgba</file>
-    <file alias="uscreen-pen-64.rgba">../packaging/icons/uscreen-pen-64.rgba</file>
-    <file alias="uscreen-mono-dark-64.rgba">../packaging/icons/uscreen-mono-dark-64.rgba</file>
-    <file alias="uscreen-mono-light-64.rgba">../packaging/icons/uscreen-mono-light-64.rgba</file>
-    <file alias="uscreen-pen-mono-dark-64.rgba">../packaging/icons/uscreen-pen-mono-dark-64.rgba</file>
-    <file alias="uscreen-pen-mono-light-64.rgba">../packaging/icons/uscreen-pen-mono-light-64.rgba</file>
+    <file alias="slate-64.rgba">../packaging/icons/slate-64.rgba</file>
+    <file alias="slate-pen-64.rgba">../packaging/icons/slate-pen-64.rgba</file>
+    <file alias="slate-mono-dark-64.rgba">../packaging/icons/slate-mono-dark-64.rgba</file>
+    <file alias="slate-mono-light-64.rgba">../packaging/icons/slate-mono-light-64.rgba</file>
+    <file alias="slate-pen-mono-dark-64.rgba">../packaging/icons/slate-pen-mono-dark-64.rgba</file>
+    <file alias="slate-pen-mono-light-64.rgba">../packaging/icons/slate-pen-mono-light-64.rgba</file>
   </qresource>
 </RCC>

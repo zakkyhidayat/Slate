@@ -13,7 +13,7 @@ use tracing::{error, info, warn};
 
 const RECONNECT_DELAY_MS: u64 = 2000;
 /// Capture FIFO, in the per-user runtime directory. It used to be
-/// /tmp/uscreen_capture.fifo with mode 0666, which let any local account read
+/// /tmp/slate_capture.fifo with mode 0666, which let any local account read
 /// the raw frames off it.
 pub fn fifo_path() -> String {
     crate::runtime::fifo_path().to_string_lossy().into_owned()
@@ -177,8 +177,8 @@ fn evdi_setup_problem_in(dir: &std::path::Path) -> Option<String> {
         "No EVDI device exists and /sys/devices/evdi/add is root-only, so one cannot be \
          created. Fix it for this boot with:\n    echo 1 | sudo tee /sys/devices/evdi/add\n\
          and for every boot with:\n    echo 'options evdi initial_device_count=2' | sudo tee \
-         /etc/modprobe.d/uscreen-evdi.conf\n    sudo modprobe -r evdi && sudo modprobe evdi\n\
-         Then run: uscreen doctor"
+         /etc/modprobe.d/slate-evdi.conf\n    sudo modprobe -r evdi && sudo modprobe evdi\n\
+         Then run: slate doctor"
             .to_string(),
     )
 }
@@ -1004,7 +1004,7 @@ impl CaptureManager {
             // connector for the desktop to see. Keeping the helper up "just
             // in case" put a connected-but-disabled monitor on the desktop
             // from the moment the daemon started, and KDE remembers layouts
-            // by output — one user had set "show only on the UScreen screen"
+            // by output — one user had set "show only on the Slate screen"
             // once, and from then on every boot came up with the real screens
             // black and no tablet in sight (#12). Starting the helper only
             // while a tablet is attached makes the virtual monitor appear and
@@ -1893,7 +1893,7 @@ mod tests {
 
     #[test]
     fn evdi_problem_reports_a_missing_module() {
-        let dir = std::env::temp_dir().join("uscreen-test-evdi-absent");
+        let dir = std::env::temp_dir().join("slate-test-evdi-absent");
         let _ = std::fs::remove_dir_all(&dir);
         let msg = evdi_setup_problem_in(&dir).expect("absent module is a problem");
         assert!(msg.contains("not loaded"), "got: {msg}");
@@ -1903,7 +1903,7 @@ mod tests {
     fn evdi_problem_reports_a_module_with_no_devices() {
         // The state the Arch report landed in: module resident, count 0, and
         // /sys/devices/evdi/add writable only by root.
-        let dir = std::env::temp_dir().join("uscreen-test-evdi-empty");
+        let dir = std::env::temp_dir().join("slate-test-evdi-empty");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("count"), "0\n").unwrap();
         let msg = evdi_setup_problem_in(&dir).expect("no devices is a problem");
@@ -1914,7 +1914,7 @@ mod tests {
 
     #[test]
     fn evdi_problem_stays_quiet_when_a_device_exists() {
-        let dir = std::env::temp_dir().join("uscreen-test-evdi-ok");
+        let dir = std::env::temp_dir().join("slate-test-evdi-ok");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("count"), "1\n").unwrap();
         assert!(

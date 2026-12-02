@@ -43,13 +43,13 @@ def encode_manufacturer_id(s):
     return byte8, byte9
 
 
-def make_edid(width, height, refresh=60, name="UScreen"):
+def make_edid(width, height, refresh=60, name="Slate"):
     edid = bytearray(128)
 
     # Header
     edid[0:8] = b'\x00\xFF\xFF\xFF\xFF\xFF\xFF\x00'
 
-    # Manufacturer ID (USC = UScreen)
+    # Manufacturer ID (USC = Slate)
     edid[8], edid[9] = encode_manufacturer_id("USC")
 
     # Product code

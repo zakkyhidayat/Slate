@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +72,7 @@ fun LockScreen(onUnlock: () -> Unit) {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                "UScreen is locked",
+                "Slate is locked",
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center

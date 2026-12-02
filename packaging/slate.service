@@ -1,12 +1,12 @@
 [Unit]
-Description=UScreen — Android tablet as a second display
+Description=Slate — Android tablet as a second display
 After=graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/uscreen start
-ExecStop=/usr/bin/uscreen stop
+ExecStart=/usr/bin/slate start
+ExecStop=/usr/bin/slate stop
 Restart=on-failure
 RestartSec=3
 

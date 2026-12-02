@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Run `uscreen doctor` first. It checks the kernel modules, `/dev/uinput`
+Run `slate doctor` first. It checks the kernel modules, `/dev/uinput`
 permissions, tools, orphaned processes, the tablet over adb, the negotiated
 display mode, the tablet's codec support, colour settings and the config
 file, and prints the fix for each problem it finds.
@@ -14,7 +14,7 @@ No EVDI device exists and creating one needs root. Check
 # for this boot
 echo 1 | sudo tee /sys/devices/evdi/add
 # for every boot
-echo 'options evdi initial_device_count=2' | sudo tee /etc/modprobe.d/uscreen-evdi.conf
+echo 'options evdi initial_device_count=2' | sudo tee /etc/modprobe.d/slate-evdi.conf
 sudo modprobe -r evdi && sudo modprobe evdi
 ```
 
@@ -28,7 +28,7 @@ put a udev rule in place; if you installed another way:
 
 ```bash
 sudo modprobe uinput
-sudo install -Dm644 packaging/60-uscreen-uinput.rules /etc/udev/rules.d/60-uscreen-uinput.rules
+sudo install -Dm644 packaging/60-slate-uinput.rules /etc/udev/rules.d/60-slate-uinput.rules
 sudo udevadm control --reload && sudo udevadm trigger --name-match=uinput
 ```
 
@@ -41,9 +41,9 @@ it connects within seconds without re-plugging.
 
 ## Black screen on the tablet
 
-1. `uscreen status` — is the daemon running?
+1. `slate status` — is the daemon running?
 2. `adb reverse --list` — are ports 8890/8891 forwarded?
-3. `RUST_LOG=uscreen=debug uscreen start` in a terminal and watch for
+3. `RUST_LOG=slate=debug slate start` in a terminal and watch for
    "Enabling EVDI output" and "Encoder started".
 4. Check the display settings: the virtual output may be disabled there.
 
@@ -52,7 +52,7 @@ it connects within seconds without re-plugging.
 The daemon maps the input devices onto the virtual output through KWin's
 D-Bus interface. If it did not stick (log says "Mapped ... to output"), restart
 the daemon with the tablet attached. On non-KDE desktops mapping is not done;
-use your desktop's tablet settings to assign "UScreen Pen" to the UScreen
+use your desktop's tablet settings to assign "Slate Pen" to the Slate
 output.
 
 ## The on-screen keyboard pops up
@@ -73,5 +73,5 @@ number is not meaningful.
 
 ## Getting more help
 
-Open an issue with the output of `uscreen doctor` and the daemon log, or ask in
+Open an issue with the output of `slate doctor` and the daemon log, or ask in
 [Discussions](https://github.com/majmichu1/UScreen/discussions).

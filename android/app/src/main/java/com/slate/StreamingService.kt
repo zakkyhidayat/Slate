@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -13,9 +13,9 @@ import android.util.Log
 
 class StreamingService : Service() {
     companion object {
-        const val CHANNEL_ID = "uscreen_streaming"
+        const val CHANNEL_ID = "slate_streaming"
         const val NOTIFICATION_ID = 1
-        private const val TAG = "UScreenService"
+        private const val TAG = "SlateService"
     }
 
     private var wakeLock: PowerManager.WakeLock? = null
@@ -33,7 +33,7 @@ class StreamingService : Service() {
         )
 
         val notification = Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("UScreen Active")
+            .setContentTitle("Slate Active")
             .setContentText("Streaming display to this device")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setContentIntent(pendingIntent)
@@ -48,7 +48,7 @@ class StreamingService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         } catch (e: Exception) {
             android.util.Log.e(
-                "UScreenService",
+                "SlateService",
                 "startForeground rejected: ${e.message}. Continuing without it.",
                 e
             )
@@ -66,7 +66,7 @@ class StreamingService : Service() {
             val pm = getSystemService(POWER_SERVICE) as PowerManager
             wakeLock = pm.newWakeLock(
                 PowerManager.PARTIAL_WAKE_LOCK,
-                "UScreen::StreamingWakeLock"
+                "Slate::StreamingWakeLock"
             ).apply {
                 setReferenceCounted(false)
                 acquire(4 * 60 * 60 * 1000L) // 4 hours max
@@ -88,10 +88,10 @@ class StreamingService : Service() {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "UScreen Streaming",
+            "Slate Streaming",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Keeps UScreen alive while streaming"
+            description = "Keeps Slate alive while streaming"
             setShowBadge(false)
         }
         val nm = getSystemService(NotificationManager::class.java)

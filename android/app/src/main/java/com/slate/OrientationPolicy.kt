@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import android.content.pm.ActivityInfo
 import android.view.Surface

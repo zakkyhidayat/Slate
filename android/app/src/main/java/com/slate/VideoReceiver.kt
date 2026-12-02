@@ -1,4 +1,4 @@
-package com.uscreen
+package com.slate
 
 import android.media.MediaCodec
 import android.media.MediaFormat
@@ -21,7 +21,7 @@ class VideoReceiver {
         const val PORT = 8890
         const val MIME_TYPE = "video/avc"
         const val MIME_TYPE_HEVC = "video/hevc"
-        const val TAG = "UScreenVideo"
+        const val TAG = "SlateVideo"
         const val MAX_FRAME_SIZE = 8 * 1024 * 1024
         const val PACKET_TYPE_CONFIG = 0
         const val PACKET_TYPE_FRAME = 1
@@ -302,7 +302,7 @@ class VideoReceiver {
             // the true "it is on screen" moment, rather than the earlier
             // moment we handed the buffer back. The host's sequence number
             // rides along as the presentation timestamp.
-            val cbThread = HandlerThread("uscreen-frame-cb").apply { start() }
+            val cbThread = HandlerThread("slate-frame-cb").apply { start() }
             frameCallbackThread = cbThread
             codec.setOnFrameRenderedListener({ _, presentationTimeUs, _ ->
                 if (renderedCount.incrementAndGet() % ACK_EVERY == 0L) {
@@ -388,7 +388,7 @@ class VideoReceiver {
                     break
                 }
             }
-        }, "uscreen-render").apply {
+        }, "slate-render").apply {
             priority = Thread.MAX_PRIORITY
             start()
         }

@@ -1,6 +1,6 @@
 # Security
 
-## What UScreen does on your machine
+## What Slate does on your machine
 
 - The daemon listens on **loopback only** (127.0.0.1): video on port 8890,
   input on 8891, plus two ports per additional tablet slot. Nothing is exposed
@@ -9,12 +9,12 @@
   to the app over adb (on stdin, never on a command line) and a client that
   does not present it first receives no video and cannot inject input. This
   protects against other local processes and other apps on the tablet.
-- The capture FIFO and the token live in `$XDG_RUNTIME_DIR/uscreen/`, a
+- The capture FIFO and the token live in `$XDG_RUNTIME_DIR/slate/`, a
   per-user directory with mode 0700; both files are 0600.
 - **Screen and input data never leave the cable.** They go only between your
   computer and your tablet over USB.
   There is no account, no telemetry and no cloud.
-- UScreen makes no outbound network connections of its own. Nothing is ever
+- Slate makes no outbound network connections of its own. Nothing is ever
   downloaded or installed automatically.
 
 ## What the installer and packages change on the system
@@ -24,26 +24,26 @@ unprivileged user; nothing else is touched.
 
 | change | why |
 | --- | --- |
-| `/etc/modprobe.d/uscreen-evdi.conf` — `options evdi initial_device_count=2` | two EVDI virtual-display devices exist from boot; creating them later needs root |
-| `/etc/modules-load.d/uscreen.conf` — `evdi`, `uinput` | load both modules at boot |
-| `/usr/lib/udev/rules.d/60-uscreen-uinput.rules` (or `/etc/udev/rules.d/`) | opens `/dev/uinput` to the logged-in seat user via `uaccess`, the same mechanism the desktop uses for keyboards |
-| a systemd **user** unit `uscreen.service` | optional autostart with your session; never a system service, never root |
+| `/etc/modprobe.d/slate-evdi.conf` — `options evdi initial_device_count=2` | two EVDI virtual-display devices exist from boot; creating them later needs root |
+| `/etc/modules-load.d/slate.conf` — `evdi`, `uinput` | load both modules at boot |
+| `/usr/lib/udev/rules.d/60-slate-uinput.rules` (or `/etc/udev/rules.d/`) | opens `/dev/uinput` to the logged-in seat user via `uaccess`, the same mechanism the desktop uses for keyboards |
+| a systemd **user** unit `slate.service` | optional autostart with your session; never a system service, never root |
 
 The daemon itself never runs as root and needs no capabilities.
 
 ## How to uninstall completely
 
 ```bash
-systemctl --user disable --now uscreen 2>/dev/null
+systemctl --user disable --now slate 2>/dev/null
 # package installs:
-sudo apt remove uscreen      # or: sudo dnf remove uscreen / sudo zypper rm uscreen / sudo pacman -R uscreen
+sudo apt remove slate      # or: sudo dnf remove slate / sudo zypper rm slate / sudo pacman -R slate
 # script installs:
-rm -f ~/.local/bin/uscreen ~/.local/bin/uscreen-gui ~/.local/bin/evdi_helper ~/.local/bin/libevdi.so.1*
-rm -f ~/.config/systemd/user/uscreen.service ~/.local/share/applications/uscreen.desktop
+rm -f ~/.local/bin/slate ~/.local/bin/slate-gui ~/.local/bin/evdi_helper ~/.local/bin/libevdi.so.1*
+rm -f ~/.config/systemd/user/slate.service ~/.local/share/applications/slate.desktop
 # system changes (both kinds of install):
-sudo rm -f /etc/modprobe.d/uscreen-evdi.conf /etc/modules-load.d/uscreen.conf /etc/udev/rules.d/60-uscreen-uinput.rules
+sudo rm -f /etc/modprobe.d/slate-evdi.conf /etc/modules-load.d/slate.conf /etc/udev/rules.d/60-slate-uinput.rules
 # your settings and logs:
-rm -rf ~/.config/uscreen ~/.local/share/uscreen
+rm -rf ~/.config/slate ~/.local/share/slate
 ```
 
 On the tablet, uninstall the app like any other.

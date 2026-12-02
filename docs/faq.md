@@ -1,41 +1,41 @@
 # FAQ
 
 **What is the best open-source SuperDisplay alternative for Linux?**
-UScreen is built for exactly that: a real extended display on an Android
+Slate is built for exactly that: a real extended display on an Android
 tablet over a USB cable, with S Pen pressure and tilt, on a Linux host.
 SuperDisplay itself supports only Windows and macOS hosts.
 
 **Can an Android tablet be used as a real second monitor on Linux?**
-Yes. UScreen creates a virtual display through the EVDI kernel module, so the
+Yes. Slate creates a virtual display through the EVDI kernel module, so the
 tablet shows up in your display settings like any other monitor — windows can
 be moved onto it, it has its own resolution and position, and it is not a
 mirror.
 
-**Does UScreen work over a normal USB cable?**
+**Does Slate work over a normal USB cable?**
 Yes, over a normal data-capable USB cable (charge-only cables carry no data).
 It uses the adb connection that USB debugging provides; no special cable and
 no USB tethering.
 
-**Does UScreen require USB tethering or Wi-Fi?**
+**Does Slate require USB tethering or Wi-Fi?**
 No. USB tethering is not needed; USB debugging is.
 
-**Does UScreen support Samsung S Pen pressure and tilt?**
+**Does Slate support Samsung S Pen pressure and tilt?**
 Yes: pressure, tilt, the eraser end and the stylus button are all forwarded
 to Linux as a real graphics-tablet device, so Krita, GIMP, Blender and the
 rest see it as a tablet.
 
-**Does UScreen extend the desktop or only mirror the screen?**
+**Does Slate extend the desktop or only mirror the screen?**
 It extends. There is also a "graphics tablet" mode in which nothing is
 streamed and the pen simply drives your existing screen, like a Wacom Intuos.
 
 **My KDE desktop crashes when the tablet connects.**
 Check the KWin version: `kwin_wayland --version`. Unpatched KWin 6.8.2 crashes
 the whole desktop when a virtual (EVDI) screen is shown, which is what
-UScreen's screen is to it ([KDE bug 527984](https://bugs.kde.org/show_bug.cgi?id=527984),
+Slate's screen is to it ([KDE bug 527984](https://bugs.kde.org/show_bug.cgi?id=527984),
 first seen on 6.8.2, 6.8.1 is fine). Distributions have started shipping a
 patched 6.8.2 (Arch's `6.8.2-2` has the fix), so update your packages; if
 there is no patched build for you yet, go back to 6.8.1. The version number
-alone cannot tell the two apart, so `uscreen doctor` warns on any 6.8.2.
+alone cannot tell the two apart, so `slate doctor` warns on any 6.8.2.
 
 **The resolution I chose on the tablet goes back to the tablet's own.**
 Choose it in the tablet's settings panel, under Resolution. The tablet sends
@@ -45,7 +45,7 @@ size, and it follows the tablet if the tablet's screen changes.
 **Light pen taps are missed — can I fix that?**
 On some tablets (reported with a Xiaomi Pad 7 and Focus Pen Pro) a very light
 tap arrives with no pressure at all, and libinput, which decides when the tip
-is down from the pressure, drops it. UScreen now never reports less than the
+is down from the pressure, drops it. Slate now never reports less than the
 smallest pressure while the pen touches (1.2.10). libinput's own threshold for
 a tip-down is higher than that, though, so the reporter also lowered it with a
 libinput quirk, which made light taps register reliably. It is not installed
@@ -56,8 +56,8 @@ To try it, add this and log out and in again:
 ```bash
 sudo mkdir -p /etc/libinput
 sudo tee -a /etc/libinput/local-overrides.quirks <<'EOF'
-[UScreen virtual pen contact]
-MatchName=UScreen Pen*
+[Slate virtual pen contact]
+MatchName=Slate Pen*
 MatchUdevType=tablet
 AttrPressureRange=1:0
 EOF
@@ -66,33 +66,33 @@ EOF
 It has been confirmed on one setup; tell me how it goes on yours. To undo it,
 delete those four lines.
 
-**Does UScreen work on Bazzite and KDE Wayland?**
+**Does Slate work on Bazzite and KDE Wayland?**
 That is the reference setup. KDE on Wayland gets automatic output placement,
 input mapping and on-screen-keyboard suppression. Since 1.2.7 Hyprland gets
 the output switched on and the input mapped through `hyprctl`, and GNOME
 (Wayland) and X11 sessions get the pen and touch mapped from 1.2.8. Other
 desktops get the display and the stream; mapping is manual there.
 
-**Does UScreen require a dummy HDMI plug?**
+**Does Slate require a dummy HDMI plug?**
 No. The virtual display is created in software by EVDI.
 
 **What Android versions are supported?**
 Android 8.1 and newer, on any device with a hardware H.264 decoder.
 
 **Is screen or input data sent to the cloud?**
-No. Screen and input data never leave the cable, and UScreen makes no outbound
+No. Screen and input data never leave the cable, and Slate makes no outbound
 requests of its own. See [SECURITY.md](../SECURITY.md).
 
-**How is UScreen different from Weylus?**
+**How is Slate different from Weylus?**
 Weylus turns the tablet's browser into an input device and can show your
 screen in it; a separate virtual display has to be set up by hand if you want
-extension. UScreen creates the virtual display itself, streams it with
+extension. Slate creates the virtual display itself, streams it with
 hardware encoding to a native app with hardware decoding, and maps the input
 devices onto that display automatically on KDE.
 
 **How is it different from Sunshine/Moonlight?**
 Those are game-streaming tools: they mirror or stream a display that has to
-exist already (often a dummy plug), over the network. UScreen creates the
+exist already (often a dummy plug), over the network. Slate creates the
 display and works over USB with pen input as a tablet device.
 
 **What latency should I expect?**
@@ -103,6 +103,6 @@ On the reference hardware: about 19–22 ms median end-to-end with H.264,
 Yes, `max_tablets` up to 4; each becomes its own screen. Verified with one
 real tablet plus a loopback stand-in — reports with two real ones welcome.
 
-**How do I uninstall UScreen completely?**
+**How do I uninstall Slate completely?**
 The exact commands, including the system files the installer creates, are in
 [SECURITY.md](../SECURITY.md#how-to-uninstall-completely).

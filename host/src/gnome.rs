@@ -201,13 +201,13 @@ mod tests {
     fn reads_the_edid_triple_from_getcurrentstate_json() {
         let json = r#"{"type":"u(a((ssss)a(siiddada{sv})a{sv})a(iiduba(ssss)a{sv})a{sv})",
             "data":[7,
-              [[["DVI-I-1","USC","UScreen","1"],
+              [[["DVI-I-1","SLE","Slate","1"],
                 [["2960x1848@90.000",2960,1848,90.0,90.0,[1.0],{"is-current":{"type":"b","data":true}}]],{}],
                [["eDP-1","BOE","0x0a1b","0x00000000"],[],{}]],
               [],{}]}"#;
         let m = parse_monitors(json).unwrap();
         assert_eq!(m.len(), 2);
-        assert_eq!(m[0], ["DVI-I-1", "USC", "UScreen", "1"]);
+        assert_eq!(m[0], ["DVI-I-1", "SLE", "Slate", "1"]);
         assert_eq!(m[1][0], "eDP-1");
         assert!(parse_monitors("{}").is_none());
     }
@@ -219,7 +219,7 @@ mod tests {
             "org.gnome.desktop.peripherals.tablet:/org/gnome/desktop/peripherals/tablets/4553:0002/"
         );
         assert!(schema_with_path(Kind::Touchscreen, 0x4553, 0x0001).ends_with("/touchscreens/4553:0001/"));
-        assert_eq!(triple_text(Some(["USC", "UScreen", "1"])), "['USC', 'UScreen', '1']");
+        assert_eq!(triple_text(Some(["SLE", "Slate", "1"])), "['SLE', 'Slate', '1']");
         assert_eq!(triple_text(Some(["A'B", "x", "y"])), "['A\\'B', 'x', 'y']");
         assert_eq!(triple_text(None), "['', '', '']");
         assert_eq!(desktop_schema_with_path("cinnamon", Kind::Touchscreen, 0x4553, 0x11),
@@ -229,8 +229,8 @@ mod tests {
     #[test]
     fn explicit_mapping_requires_a_unique_monitor_identity() {
         let mut monitors = vec![
-            ["DVI-I-1".into(), "USC".into(), "UScreen".into(), "1".into()],
-            ["DVI-I-2".into(), "USC".into(), "UScreen".into(), "1".into()],
+            ["DVI-I-1".into(), "SLE".into(), "Slate".into(), "1".into()],
+            ["DVI-I-2".into(), "SLE".into(), "Slate".into(), "1".into()],
         ];
         assert!(unique_monitor(&monitors, "DVI-I-2").is_none());
         monitors[1][3] = "2".into();

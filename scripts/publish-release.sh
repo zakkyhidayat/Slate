@@ -6,11 +6,11 @@
 # script would rather fail than publish half a release.
 #
 # Needs GH_TOKEN in the environment (never passed on a command line) and the
-# uscreen-build container for portable binaries.
+# slate-build container for portable binaries.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="$(sed -n 's/^VERSION = //p' Makefile)"
-REPO="majmichu1/UScreen"
+REPO="zakkyhidayat/slate"
 # The date that goes on the website and in CITATION.cff. Today unless the
 # release was dated in advance.
 RELEASE_DATE="${RELEASE_DATE:-$(date +%F)}"
@@ -19,7 +19,7 @@ RELEASE_DATE="${RELEASE_DATE:-$(date +%F)}"
 # Every place that repeats the version has to agree with the Makefile before
 # anything is built, so the public page never advertises the previous release.
 grep -q "^version = \"$VERSION\"" host/Cargo.toml || { echo "!! host/Cargo.toml is not at version $VERSION"; exit 1; }
-grep -q "project(uscreen-gui VERSION $VERSION " gui-qt/CMakeLists.txt \
+grep -q "project(slate-gui VERSION $VERSION " gui-qt/CMakeLists.txt \
   || { echo "!! gui-qt/CMakeLists.txt is not at version $VERSION"; exit 1; }
 grep -q "versionName = \"$VERSION\"" android/app/build.gradle.kts \
   || { echo "!! android/app/build.gradle.kts versionName is not $VERSION"; exit 1; }
@@ -36,11 +36,11 @@ grep -q "^## $VERSION — $RELEASE_DATE" CHANGELOG.md \
 # The complete set. Add here when a release gains a file; the check below
 # keeps every future release honest about it.
 ASSETS=(
-  "dist/uscreen-$VERSION-linux-x86_64.tar.gz:application/gzip"
-  "dist/uscreen_${VERSION}_amd64.deb:application/vnd.debian.binary-package"
-  "dist/uscreen-$VERSION-1.x86_64.rpm:application/x-rpm"
-  "dist/uscreen-$VERSION-PKGBUILD.tar.gz:application/gzip"
-  "dist/uscreen-$VERSION/uscreen.apk:application/vnd.android.package-archive"
+  "dist/slate-$VERSION-linux-x86_64.tar.gz:application/gzip"
+  "dist/slate_${VERSION}_amd64.deb:application/vnd.debian.binary-package"
+  "dist/slate-$VERSION-1.x86_64.rpm:application/x-rpm"
+  "dist/slate-$VERSION-PKGBUILD.tar.gz:application/gzip"
+  "dist/slate-$VERSION/slate.apk:application/vnd.android.package-archive"
 )
 for a in "${ASSETS[@]}"; do
   f="${a%%:*}"
@@ -49,9 +49,9 @@ done
 echo "All $(( ${#ASSETS[@]} )) files present."
 
 # Checksums for everything above, published alongside.
-( cd dist && sha256sum "uscreen-$VERSION-linux-x86_64.tar.gz" "uscreen_${VERSION}_amd64.deb" \
-    "uscreen-$VERSION-1.x86_64.rpm" "uscreen-$VERSION-PKGBUILD.tar.gz" > SHA256SUMS \
-  && cp "uscreen-$VERSION/uscreen.apk" . && sha256sum uscreen.apk >> SHA256SUMS && rm uscreen.apk )
+( cd dist && sha256sum "slate-$VERSION-linux-x86_64.tar.gz" "slate_${VERSION}_amd64.deb" \
+    "slate-$VERSION-1.x86_64.rpm" "slate-$VERSION-PKGBUILD.tar.gz" > SHA256SUMS \
+  && cp "slate-$VERSION/slate.apk" . && sha256sum slate.apk >> SHA256SUMS && rm slate.apk )
 ASSETS+=("dist/SHA256SUMS:text/plain")
 
 NOTES="${1:-}"
@@ -61,14 +61,14 @@ git rev-parse "v$VERSION" >/dev/null 2>&1 || { echo "!! tag v$VERSION does not e
 
 # The release title is what shows up in feeds and search results, so it says
 # what the project is rather than just the tag.
-TITLE="UScreen $VERSION — USB second monitor for Linux with S Pen support"
+TITLE="Slate $VERSION — USB second monitor for Linux with S Pen support"
 
 RID=$(python3 - "$NOTES" "$VERSION" "$TITLE" <<'PY'
 import json, sys, urllib.request
 body = open(sys.argv[1]).read()
 v, title = sys.argv[2], sys.argv[3]
 req = urllib.request.Request(
-    "https://api.github.com/repos/majmichu1/UScreen/releases",
+    "https://api.github.com/repos/zakkyhidayat/slate/releases",
     data=json.dumps({"tag_name": f"v{v}", "name": title, "body": body}).encode(),
     headers={"Authorization": "Bearer " + __import__("os").environ["GH_TOKEN"],
              "Content-Type": "application/json"})

@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UScreen for Linux: Android Tablet as a USB Second Monitor</title>
+<title>Slate for Linux: Android Tablet as a USB Second Monitor</title>
 <meta name="description" content="Open-source SuperDisplay alternative for Linux. Use an Android tablet as a real USB second monitor with S Pen pressure and tilt—no Wi-Fi or tethering.">
-<link rel="canonical" href="https://majmichu1.github.io/UScreen/">
+<link rel="canonical" href="https://github.com/zakkyhidayat/slate">
 <meta name="theme-color" content="#141311">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="UScreen for Linux">
-<meta property="og:title" content="UScreen for Linux: Android Tablet as a USB Second Monitor">
+<meta property="og:site_name" content="Slate for Linux">
+<meta property="og:title" content="Slate for Linux: Android Tablet as a USB Second Monitor">
 <meta property="og:description" content="Open-source SuperDisplay alternative for Linux. Use an Android tablet as a real USB second monitor with S Pen pressure and tilt—no Wi-Fi or tethering.">
-<meta property="og:url" content="https://majmichu1.github.io/UScreen/">
-<!-- og:image / twitter:image: replace with docs/assets/uscreen-social.png (1280×640) once a real photo of the tablet running UScreen exists. -->
-<meta property="og:image" content="https://opengraph.githubassets.com/1/majmichu1/UScreen">
+<meta property="og:url" content="https://github.com/zakkyhidayat/slate">
+<!-- og:image / twitter:image: replace with docs/assets/slate-social.png (1280×640) once a real photo of the tablet running Slate exists. -->
+<meta property="og:image" content="https://opengraph.githubassets.com/1/zakkyhidayat/slate">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="UScreen for Linux: Android Tablet as a USB Second Monitor">
+<meta name="twitter:title" content="Slate for Linux: Android Tablet as a USB Second Monitor">
 <meta name="twitter:description" content="Open-source SuperDisplay alternative for Linux. Use an Android tablet as a real USB second monitor with S Pen pressure and tilt—no Wi-Fi or tethering.">
-<meta name="twitter:image" content="https://opengraph.githubassets.com/1/majmichu1/UScreen">
+<meta name="twitter:image" content="https://opengraph.githubassets.com/1/zakkyhidayat/slate">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -25,23 +25,23 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "UScreen for Linux",
-  "alternateName": "UScreen",
+  "name": "Slate for Linux",
+  "alternateName": "Slate",
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Linux, Android 8.1+",
   "softwareVersion": "1.2.15",
   "datePublished": "2026-11-14",
   "dateModified": "2026-11-14",
-  "releaseNotes": "https://github.com/majmichu1/UScreen/blob/main/CHANGELOG.md",
+  "releaseNotes": "https://github.com/zakkyhidayat/slate/blob/main/CHANGELOG.md",
   "license": "https://opensource.org/licenses/MIT",
   "isAccessibleForFree": true,
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "url": "https://majmichu1.github.io/UScreen/",
-  "sameAs": ["https://github.com/majmichu1/UScreen"],
-  "downloadUrl": "https://github.com/majmichu1/UScreen/releases/latest",
-  "codeRepository": "https://github.com/majmichu1/UScreen",
-  "author": {"@type": "Person", "name": "majmichu1", "url": "https://github.com/majmichu1", "sameAs": ["https://github.com/majmichu1"]},
-  "maintainer": {"@type": "Person", "name": "majmichu1", "url": "https://github.com/majmichu1"},
+  "url": "https://github.com/zakkyhidayat/slate",
+  "sameAs": ["https://github.com/zakkyhidayat/slate"],
+  "downloadUrl": "https://github.com/zakkyhidayat/slate/releases/latest",
+  "codeRepository": "https://github.com/zakkyhidayat/slate",
+  "author": {"@type": "Person", "name": "Zakky Hidayat", "url": "https://github.com/zakkyhidayat", "sameAs": ["https://github.com/zakkyhidayat"]},
+  "maintainer": {"@type": "Person", "name": "Zakky Hidayat", "url": "https://github.com/zakkyhidayat"},
   "description": "Open-source SuperDisplay alternative for Linux: an Android tablet as a real extended USB display and graphics tablet with S Pen pressure, tilt, eraser and button support. Direct ADB-over-USB, no Wi-Fi, tethering, dummy HDMI plug or cloud account.",
   "featureList": [
     "Real extended display via the EVDI kernel module",
@@ -60,16 +60,16 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    {"@type": "Question", "name": "What is the best open-source SuperDisplay alternative for Linux?", "acceptedAnswer": {"@type": "Answer", "text": "UScreen for Linux turns an Android tablet into a real extended display over a USB cable, with S Pen pressure and tilt, on a Linux host. SuperDisplay itself only supports Windows and macOS hosts."}},
-    {"@type": "Question", "name": "Can an Android tablet be used as a real second monitor on Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. UScreen creates a virtual display through the EVDI kernel module, so the tablet appears in the display settings like any monitor. It extends the desktop rather than mirroring it."}},
-    {"@type": "Question", "name": "Does UScreen require USB tethering or Wi-Fi?", "acceptedAnswer": {"@type": "Answer", "text": "No. It uses the adb connection provided by USB debugging over a normal data-capable USB cable; USB debugging must be enabled on the tablet, USB tethering is not needed."}},
-    {"@type": "Question", "name": "Does UScreen support Samsung S Pen pressure and tilt?", "acceptedAnswer": {"@type": "Answer", "text": "Yes: pressure, tilt, the eraser end and the stylus button are forwarded to Linux as a graphics-tablet device, so Krita, GIMP and Blender see a real tablet."}},
-    {"@type": "Question", "name": "Does UScreen work on Bazzite and KDE Wayland?", "acceptedAnswer": {"@type": "Answer", "text": "That is the reference setup. KDE Plasma on Wayland gets automatic display placement, input mapping and on-screen keyboard suppression. Hyprland gets the output switched on and the input mapped through hyprctl, and GNOME on Wayland and X11 sessions get the pen and touch mapped automatically (new in 1.2.8, not yet confirmed on real hardware). Other desktops get the display and the stream; input mapping is manual."}},
-    {"@type": "Question", "name": "Does UScreen require a dummy HDMI plug?", "acceptedAnswer": {"@type": "Answer", "text": "No. The virtual display is created in software by the EVDI kernel module."}},
+    {"@type": "Question", "name": "What is the best open-source SuperDisplay alternative for Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Slate for Linux turns an Android tablet into a real extended display over a USB cable, with S Pen pressure and tilt, on a Linux host. SuperDisplay itself only supports Windows and macOS hosts."}},
+    {"@type": "Question", "name": "Can an Android tablet be used as a real second monitor on Linux?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Slate creates a virtual display through the EVDI kernel module, so the tablet appears in the display settings like any monitor. It extends the desktop rather than mirroring it."}},
+    {"@type": "Question", "name": "Does Slate require USB tethering or Wi-Fi?", "acceptedAnswer": {"@type": "Answer", "text": "No. It uses the adb connection provided by USB debugging over a normal data-capable USB cable; USB debugging must be enabled on the tablet, USB tethering is not needed."}},
+    {"@type": "Question", "name": "Does Slate support Samsung S Pen pressure and tilt?", "acceptedAnswer": {"@type": "Answer", "text": "Yes: pressure, tilt, the eraser end and the stylus button are forwarded to Linux as a graphics-tablet device, so Krita, GIMP and Blender see a real tablet."}},
+    {"@type": "Question", "name": "Does Slate work on Bazzite and KDE Wayland?", "acceptedAnswer": {"@type": "Answer", "text": "That is the reference setup. KDE Plasma on Wayland gets automatic display placement, input mapping and on-screen keyboard suppression. Hyprland gets the output switched on and the input mapped through hyprctl, and GNOME on Wayland and X11 sessions get the pen and touch mapped automatically (new in 1.2.8, not yet confirmed on real hardware). Other desktops get the display and the stream; input mapping is manual."}},
+    {"@type": "Question", "name": "Does Slate require a dummy HDMI plug?", "acceptedAnswer": {"@type": "Answer", "text": "No. The virtual display is created in software by the EVDI kernel module."}},
     {"@type": "Question", "name": "What Android versions are supported?", "acceptedAnswer": {"@type": "Answer", "text": "Android 8.1 and newer, on any tablet with a hardware H.264 decoder."}},
-    {"@type": "Question", "name": "Is screen or input data sent to the cloud?", "acceptedAnswer": {"@type": "Answer", "text": "No. Screen and input data never leave the cable. UScreen makes no outbound requests of its own."}},
-    {"@type": "Question", "name": "How is UScreen different from Weylus?", "acceptedAnswer": {"@type": "Answer", "text": "Weylus turns the tablet's browser into an input device and can show the screen in it; a virtual display must be set up separately. UScreen creates the virtual display itself, streams it with hardware encoding to a native app with hardware decoding, and maps the input devices onto that display automatically on KDE."}},
-    {"@type": "Question", "name": "How do I uninstall UScreen completely?", "acceptedAnswer": {"@type": "Answer", "text": "Remove the package or the files in ~/.local/bin, the systemd user unit, and the three system files the installer creates (modprobe.d, modules-load.d, udev rule). The exact commands are in SECURITY.md in the repository."}}
+    {"@type": "Question", "name": "Is screen or input data sent to the cloud?", "acceptedAnswer": {"@type": "Answer", "text": "No. Screen and input data never leave the cable. Slate makes no outbound requests of its own."}},
+    {"@type": "Question", "name": "How is Slate different from Weylus?", "acceptedAnswer": {"@type": "Answer", "text": "Weylus turns the tablet's browser into an input device and can show the screen in it; a virtual display must be set up separately. Slate creates the virtual display itself, streams it with hardware encoding to a native app with hardware decoding, and maps the input devices onto that display automatically on KDE."}},
+    {"@type": "Question", "name": "How do I uninstall Slate completely?", "acceptedAnswer": {"@type": "Answer", "text": "Remove the package or the files in ~/.local/bin, the systemd user unit, and the three system files the installer creates (modprobe.d, modules-load.d, udev rule). The exact commands are in SECURITY.md in the repository."}}
   ]
 }
 </script>
@@ -237,13 +237,13 @@
 
 <a class="skip" href="#main">Skip to content</a>
 <header class="rail">
-  <div class="brand">UScreen <small>for Linux</small></div>
+  <div class="brand">Slate <small>for Linux</small></div>
   <nav>
     <a href="#install">Install</a>
     <a href="#numbers">Numbers</a>
     <a href="#compare">Compare</a>
     <a href="#faq">FAQ</a>
-    <a href="https://github.com/majmichu1/UScreen">GitHub</a>
+    <a href="https://github.com/zakkyhidayat/slate">GitHub</a>
   </nav>
 </header>
 
@@ -252,15 +252,15 @@
   <div>
     <p class="kicker">Open-source SuperDisplay alternative for Linux</p>
     <h1>Your Android tablet, as a <em>real</em> second monitor. Over one USB cable.</h1>
-    <p class="lead">UScreen creates an extended display on the Linux side, streams it to the tablet with hardware encoding, and hands the <strong>S Pen back as a graphics tablet</strong> — pressure, tilt, eraser, button. No Wi-Fi, no tethering, no dummy plug, no account.</p>
+    <p class="lead">Slate creates an extended display on the Linux side, streams it to the tablet with hardware encoding, and hands the <strong>S Pen back as a graphics tablet</strong> — pressure, tilt, eraser, button. No Wi-Fi, no tethering, no dummy plug, no account.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/majmichu1/UScreen/releases/latest">Download 1.2.15</a>
+      <a class="btn primary" href="https://github.com/zakkyhidayat/slate/releases/latest">Download 1.2.15</a>
       <a class="btn" href="#install">Install in three steps</a>
       <span class="meta">MIT · Linux + Android 8.1+ · released <time datetime="2026-11-14">2026-11-14</time></span>
     </div>
   </div>
 
-  <!-- Hero image: when docs/assets/uscreen-hero.jpg (a real photo of the tablet running UScreen, 1600×1000) exists, put it here as <img> and keep the diagram as a fallback below it. -->
+  <!-- Hero image: when docs/assets/slate-hero.jpg (a real photo of the tablet running Slate, 1600×1000) exists, put it here as <img> and keep the diagram as a fallback below it. -->
   <figure class="topology">
     <svg viewBox="0 0 560 340" role="img" aria-labelledby="topo-t topo-d" xmlns="http://www.w3.org/2000/svg">
       <title id="topo-t">A laptop's desktop extended onto a tablet over a USB cable</title>
@@ -322,13 +322,13 @@
 <section id="why">
   <div class="sec-head">
     <h2>Not a mirror.<br>A monitor.</h2>
-    <p>Most tablet-as-display tools show you a copy of a screen that already exists. UScreen makes a new one, through the same kernel interface DisplayLink docks use, and the desktop treats it like any other output.</p>
+    <p>Most tablet-as-display tools show you a copy of a screen that already exists. Slate makes a new one, through the same kernel interface DisplayLink docks use, and the desktop treats it like any other output.</p>
   </div>
   <div class="facts">
     <article><h3>Extended display through EVDI</h3><p>A virtual output with the tablet's own resolution and physical size. It appears in Display settings; you drag windows onto it; KDE places it next to your real screens for you.</p></article>
     <article><h3>S Pen as a tablet device</h3><p>Pressure, tilt, eraser end and the stylus button arrive in Linux as a real graphics-tablet device, mapped to the right screen. Krita, GIMP and Blender see a tablet, not a mouse.</p></article>
     <article><h3>Graphics-tablet mode</h3><p>One tap and nothing is streamed: the pen drives the screen you are already looking at, like a Wacom Intuos, with zero display latency in the loop.</p></article>
-    <article><h3>Plug in, that's it</h3><p>The daemon starts with your desktop, watches adb, launches the app on the tablet and sizes the display to its panel. <code>uscreen doctor</code> explains anything that is off.</p></article>
+    <article><h3>Plug in, that's it</h3><p>The daemon starts with your desktop, watches adb, launches the app on the tablet and sizes the display to its panel. <code>slate doctor</code> explains anything that is off.</p></article>
     <article><h3>Hardware all the way</h3><p>NVENC or VAAPI encoding on the host, MediaCodec decoding on the tablet, H.264 by default, HEVC and 10-bit optional. The encoder is under a millisecond; the tablet's decoder is most of the budget.</p></article>
     <article><h3>Private by construction</h3><p>Loopback-only ports guarded by a per-session token, a private runtime directory, no telemetry, no account. The only outbound request is an optional version check.</p></article>
   </div>
@@ -343,20 +343,20 @@
   <table>
     <thead><tr><th>File</th><th>Distribution</th><th>Command</th></tr></thead>
     <tbody>
-      <tr><td><code>uscreen_1.2.15_amd64.deb</code></td><td>Debian 12+, Ubuntu 22.04+, Mint, Pop</td><td><code>sudo apt install ./uscreen_*.deb</code></td></tr>
-      <tr><td><code>uscreen-1.2.15-1.x86_64.rpm</code></td><td>openSUSE · Fedora (RPM Fusion first)</td><td><code>zypper install ./uscreen-*.rpm</code> · <code>dnf install --allowerasing ./uscreen-*.rpm</code></td></tr>
-      <tr><td><code>uscreen-1.2.15-PKGBUILD.tar.gz</code></td><td>Arch, Manjaro, EndeavourOS, CachyOS</td><td><code>makepkg -si</code></td></tr>
-      <tr><td><code>uscreen-1.2.15-linux-x86_64.tar.gz</code></td><td>Bazzite, Nobara, anything else</td><td><code>./scripts/install.sh</code></td></tr>
-      <tr><td><code>uscreen.apk</code></td><td>the tablet</td><td>install, enable USB debugging</td></tr>
+      <tr><td><code>slate_1.2.15_amd64.deb</code></td><td>Debian 12+, Ubuntu 22.04+, Mint, Pop</td><td><code>sudo apt install ./slate_*.deb</code></td></tr>
+      <tr><td><code>slate-1.2.15-1.x86_64.rpm</code></td><td>openSUSE · Fedora (RPM Fusion first)</td><td><code>zypper install ./slate-*.rpm</code> · <code>dnf install --allowerasing ./slate-*.rpm</code></td></tr>
+      <tr><td><code>slate-1.2.15-PKGBUILD.tar.gz</code></td><td>Arch, Manjaro, EndeavourOS, CachyOS</td><td><code>makepkg -si</code></td></tr>
+      <tr><td><code>slate-1.2.15-linux-x86_64.tar.gz</code></td><td>Bazzite, Nobara, anything else</td><td><code>./scripts/install.sh</code></td></tr>
+      <tr><td><code>slate.apk</code></td><td>the tablet</td><td>install, enable USB debugging</td></tr>
     </tbody>
   </table>
   </div>
   <div class="steps" style="margin-top:40px">
-    <div><h3>Enable the daemon</h3><p><code>systemctl --user enable --now uscreen</code>. The tarball installer does this for you and adds a menu entry.</p></div>
+    <div><h3>Enable the daemon</h3><p><code>systemctl --user enable --now slate</code>. The tarball installer does this for you and adds a menu entry.</p></div>
     <div><h3>Plug the cable in</h3><p>The daemon forwards the ports over adb and launches the app on the tablet. Accept the USB-debugging prompt once.</p></div>
     <div><h3>Use it like a monitor</h3><p>It is in Display settings, sized to the tablet. Touch and the pen work on it immediately. Flip <em>Graphics tablet</em> in the app when you want to draw on the laptop screen instead.</p></div>
   </div>
-  <p style="margin-top:28px;color:var(--text-2);max-width:var(--measure)">Details, including exactly what the installer changes on the system, in <a href="https://github.com/majmichu1/UScreen/blob/main/docs/installation.md">docs/installation.md</a>. Update both halves together: since 1.1.0 they share a session token.</p>
+  <p style="margin-top:28px;color:var(--text-2);max-width:var(--measure)">Details, including exactly what the installer changes on the system, in <a href="https://github.com/zakkyhidayat/slate/blob/main/docs/installation.md">docs/installation.md</a>. Update both halves together: since 1.1.0 they share a session token.</p>
 </section>
 
 <section id="numbers">
@@ -375,10 +375,10 @@
   </table>
   </div>
   <div class="log" style="margin-top:28px" aria-label="Excerpt from the daemon log">
-    <b>uscreen::latency</b> Latency encode→display: p50 <b>19.3ms</b>  p95 <b>22.9ms</b>  max 28.7ms  (25 samples, 1 in flight, 0 aged out)<br>
-    <b>uscreen::latency</b>   of which tablet decode+render p50 <b>13.1ms</b>  p95 16.9ms  → wire ~6.2ms
+    <b>slate::latency</b> Latency encode→display: p50 <b>19.3ms</b>  p95 <b>22.9ms</b>  max 28.7ms  (25 samples, 1 in flight, 0 aged out)<br>
+    <b>slate::latency</b>   of which tablet decode+render p50 <b>13.1ms</b>  p95 16.9ms  → wire ~6.2ms
   </div>
-  <p style="margin-top:20px;color:var(--text-2);max-width:var(--measure)">Reference hardware: Bazzite (KDE Plasma 6, Wayland), NVIDIA RTX 5060 Laptop, Galaxy Tab S9 Ultra at 2960×1848. Full method, CPU figures and limitations in <a href="https://github.com/majmichu1/UScreen/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.</p>
+  <p style="margin-top:20px;color:var(--text-2);max-width:var(--measure)">Reference hardware: Bazzite (KDE Plasma 6, Wayland), NVIDIA RTX 5060 Laptop, Galaxy Tab S9 Ultra at 2960×1848. Full method, CPU figures and limitations in <a href="https://github.com/zakkyhidayat/slate/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.</p>
 </section>
 
 <section id="compare">
@@ -388,7 +388,7 @@
   </div>
   <div class="table-wrap" tabindex="0" aria-label="Feature comparison with SuperDisplay, Weylus, Sunshine plus Moonlight and spacedesk; scrolls sideways on narrow screens" data-hint="Swipe to compare →">
   <table>
-    <thead><tr><th></th><th>UScreen</th><th><a href="https://superdisplay.app/">SuperDisplay</a></th><th><a href="https://github.com/H-M-H/Weylus">Weylus</a></th><th><a href="https://github.com/LizardByte/Sunshine">Sunshine</a> + <a href="https://github.com/moonlight-stream/moonlight-android">Moonlight</a></th><th><a href="https://www.spacedesk.net/">spacedesk</a></th></tr></thead>
+    <thead><tr><th></th><th>Slate</th><th><a href="https://superdisplay.app/">SuperDisplay</a></th><th><a href="https://github.com/H-M-H/Weylus">Weylus</a></th><th><a href="https://github.com/LizardByte/Sunshine">Sunshine</a> + <a href="https://github.com/moonlight-stream/moonlight-android">Moonlight</a></th><th><a href="https://www.spacedesk.net/">spacedesk</a></th></tr></thead>
     <tbody>
       <tr><td>Linux host</td><td class="yes">yes</td><td>no — Windows, macOS</td><td>yes</td><td>yes</td><td>no — Windows</td></tr>
       <tr><td>Real extended display</td><td class="yes">yes, EVDI</td><td>yes</td><td>separate virtual-display setup</td><td>needs an existing or dummy display</td><td>yes</td></tr>
@@ -402,7 +402,7 @@
   </div>
   <div class="others">
     <h3>Other current projects</h3>
-    <p><a href="https://morespaceapp.com/">MoreSpace</a> (Linux host daemon + Android app) is the closest in scope: a virtual output extended by default, USB or Wi-Fi, GNOME, KDE, wlroots, niri and X11 sessions, pressure-sensitive stylus input. Its documentation does not state tilt or eraser support, the USB protocol it uses, or a license — the site links "Open Source" but no repository — so those cells would read <em>unknown</em>; it also has user accounts, which UScreen does not.</p>
+    <p><a href="https://morespaceapp.com/">MoreSpace</a> (Linux host daemon + Android app) is the closest in scope: a virtual output extended by default, USB or Wi-Fi, GNOME, KDE, wlroots, niri and X11 sessions, pressure-sensitive stylus input. Its documentation does not state tilt or eraser support, the USB protocol it uses, or a license — the site links "Open Source" but no repository — so those cells would read <em>unknown</em>; it also has user accounts, which Slate does not.</p>
     <p><a href="https://github.com/princesavsaviya/TethrLink">TethrLink</a> (GPL-3.0) makes a genuine second monitor through GNOME's ScreenCast API, so it is GNOME-on-Wayland only, with X11 falling back to JPEG at the PC's own resolution. Transport is Android <strong>USB tethering</strong> rather than adb, and its README does not mention stylus pressure, tilt or eraser.</p>
     <p><a href="https://github.com/TarikTopalovic/subdisplay">subdisplay</a> (MIT, one Python file) is glue around Sunshine on the host and Moonlight on the tablet, tested on KDE Wayland. It also needs <strong>USB tethering</strong> — Moonlight's streams are UDP, which adb cannot forward — and a real extended display needs an HDMI dummy plug; otherwise it mirrors. Moonlight carries S Pen pressure but, per the README, not tilt.</p>
     <p class="source-note">Checked against official project documentation in August 2026.</p>
@@ -412,7 +412,7 @@
 <section id="faq">
   <div class="sec-head">
     <h2>Questions people ask</h2>
-    <p>Short answers. Longer ones in <a href="https://github.com/majmichu1/UScreen/blob/main/docs/faq.md">docs/faq.md</a>.</p>
+    <p>Short answers. Longer ones in <a href="https://github.com/zakkyhidayat/slate/blob/main/docs/faq.md">docs/faq.md</a>.</p>
   </div>
   <details open><summary>Does it need Wi-Fi or USB tethering?</summary><p>No. It uses the adb connection that USB debugging provides, over a normal data-capable USB cable — USB debugging has to be on, USB tethering does not.</p></details>
   <details><summary>Is it a mirror or an extension?</summary><p>An extension — a real monitor in your display settings. Graphics-tablet mode is a separate, non-display mode.</p></details>
@@ -420,15 +420,15 @@
   <details><summary>Does it work on Bazzite and KDE Wayland?</summary><p>That is the reference setup. Hyprland is handled through hyprctl, and GNOME on Wayland and X11 get pen and touch mapping from 1.2.8 (not yet confirmed on real hardware). Other desktops get the display and the stream; input mapping is manual there.</p></details>
   <details><summary>Does it need a dummy HDMI plug?</summary><p>No. The virtual display is created in software by EVDI.</p></details>
   <details><summary>Which Android versions?</summary><p>8.1 and newer, on any device with a hardware H.264 decoder.</p></details>
-  <details><summary>Is anything sent to the cloud?</summary><p>No. Screen and input data never leave the cable. UScreen makes no outbound requests of its own.</p></details>
-  <details><summary>How is it different from Weylus?</summary><p>Weylus makes the tablet's browser an input device and can show the screen in it; a virtual display has to be set up separately. UScreen creates the display itself, streams it with hardware encoding to a native app, and maps the input onto that display automatically on KDE.</p></details>
-  <details><summary>How do I uninstall it completely?</summary><p>Remove the package or the files in <code>~/.local/bin</code>, the systemd user unit, and the three system files the installer creates. The exact commands are in <a href="https://github.com/majmichu1/UScreen/blob/main/SECURITY.md">SECURITY.md</a>.</p></details>
+  <details><summary>Is anything sent to the cloud?</summary><p>No. Screen and input data never leave the cable. Slate makes no outbound requests of its own.</p></details>
+  <details><summary>How is it different from Weylus?</summary><p>Weylus makes the tablet's browser an input device and can show the screen in it; a virtual display has to be set up separately. Slate creates the display itself, streams it with hardware encoding to a native app, and maps the input onto that display automatically on KDE.</p></details>
+  <details><summary>How do I uninstall it completely?</summary><p>Remove the package or the files in <code>~/.local/bin</code>, the systemd user unit, and the three system files the installer creates. The exact commands are in <a href="https://github.com/zakkyhidayat/slate/blob/main/SECURITY.md">SECURITY.md</a>.</p></details>
 </section>
 
 <section class="provenance" aria-label="Provenance">
   <dl>
-    <div><dt>Maintained by</dt><dd><a href="https://github.com/majmichu1">majmichu1</a></dd></div>
-    <div><dt>Current release</dt><dd><a href="https://github.com/majmichu1/UScreen/releases/latest">1.2.15</a> · <a href="https://github.com/majmichu1/UScreen/blob/main/CHANGELOG.md">changelog</a></dd></div>
+    <div><dt>Maintained by</dt><dd><a href="https://github.com/zakkyhidayat">Zakky Hidayat</a>, a fork of UScreen by <a href="https://github.com/majmichu1">majmichu1</a></dd></div>
+    <div><dt>Current release</dt><dd><a href="https://github.com/zakkyhidayat/slate/releases/latest">1.2.15</a> · <a href="https://github.com/zakkyhidayat/slate/blob/main/CHANGELOG.md">changelog</a></dd></div>
     <div><dt>Last updated</dt><dd><time datetime="2026-11-14">2026-11-14</time></dd></div>
     <div><dt>Verified on</dt><dd>Bazzite KDE Wayland (maintainer) · Arch Linux KDE Wayland, installer and PKGBUILD (<a href="https://github.com/majmichu1/UScreen/issues/2#issuecomment-5478643599">report 1</a>, <a href="https://github.com/majmichu1/UScreen/issues/3#issuecomment-5494961262">report 2</a>) · Fedora 44 KDE with a Tab S9 FE (<a href="https://github.com/majmichu1/UScreen/discussions/7">report 3</a>)</dd></div>
   </dl>
@@ -436,12 +436,12 @@
 </main>
 
 <footer>
-  <span>UScreen for Linux · MIT · not affiliated with Uscreen.tv, SuperDisplay or DisplayLink</span>
+  <span>Slate for Linux · MIT · not affiliated with Uscreen.tv, SuperDisplay or DisplayLink</span>
   <span>
-    <a href="https://github.com/majmichu1/UScreen">source</a> ·
+    <a href="https://github.com/zakkyhidayat/slate">source</a> ·
     <a href="https://github.com/majmichu1/UScreen/discussions">discussions</a> ·
-    <a href="https://github.com/majmichu1/UScreen/blob/main/SECURITY.md">security</a> ·
-    <a href="https://github.com/majmichu1/UScreen/blob/main/CHANGELOG.md">changelog</a> ·
+    <a href="https://github.com/zakkyhidayat/slate/blob/main/SECURITY.md">security</a> ·
+    <a href="https://github.com/zakkyhidayat/slate/blob/main/CHANGELOG.md">changelog</a> ·
     <a href="llms.txt">llms.txt</a>
   </span>
 </footer>
