@@ -148,8 +148,7 @@ Before that, for a new version:
 2. Add a `## X.Y.Z — YYYY-MM-DD` entry to `CHANGELOG.md`.
 3. `make release-metadata DATE=YYYY-MM-DD` (or
    `scripts/update-release-metadata.sh X.Y.Z YYYY-MM-DD`): rewrites the
-   version, dates and package names in `docs/index.html` (including the
-   JSON-LD), `docs/llms.txt` and `CITATION.cff`.
+   version and dates in `docs/llms.txt`, `CITATION.cff` and the package files.
 4. Commit, tag `vX.Y.Z`, push both.
 
 `make publish` re-checks all of it (`update-release-metadata.sh --check`,

@@ -2,9 +2,6 @@
 # Set — or, with --check, verify — the release version and date everywhere the
 # website and the citation file repeat them:
 #
-#   docs/index.html   JSON-LD softwareVersion / datePublished / dateModified,
-#                     the download button, the package names in the install
-#                     table, the release and "last updated" dates
 #   docs/llms.txt     "Current version: X (date)" and "Last verified: date"
 #   CITATION.cff      version and date-released
 #   packaging/        pkgver in the PKGBUILD, Version in the deb control file
@@ -38,18 +35,6 @@ DAY = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
 
 # file -> [(pattern, replacement)]; every pattern must hit at least once
 RULES = {
-    "docs/index.html": [
-        (rf'"softwareVersion": "{NUM}"', f'"softwareVersion": "{version}"'),
-        (rf'"datePublished": "{DAY}"', f'"datePublished": "{date}"'),
-        (rf'"dateModified": "{DAY}"', f'"dateModified": "{date}"'),
-        (rf"Download {NUM}</a>", f"Download {version}</a>"),
-        (rf'releases/latest">{NUM}</a>', f'releases/latest">{version}</a>'),
-        (rf'<time datetime="{DAY}">{DAY}</time>', f'<time datetime="{date}">{date}</time>'),
-        (rf"slate_{NUM}_amd64\.deb", f"slate_{version}_amd64.deb"),
-        (rf"slate-{NUM}-1\.x86_64\.rpm", f"slate-{version}-1.x86_64.rpm"),
-        (rf"slate-{NUM}-PKGBUILD\.tar\.gz", f"slate-{version}-PKGBUILD.tar.gz"),
-        (rf"slate-{NUM}-linux-x86_64\.tar\.gz", f"slate-{version}-linux-x86_64.tar.gz"),
-    ],
     "docs/llms.txt": [
         (rf"Current version: {NUM} \({DAY}\)", f"Current version: {version} ({date})"),
         (rf"Last verified: {DAY}", f"Last verified: {date}"),
