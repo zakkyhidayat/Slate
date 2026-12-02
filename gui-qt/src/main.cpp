@@ -46,7 +46,6 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
-#include <QPointer>
 #include <QDateTime>
 #include <QToolButton>
 #include <QUrlQuery>
@@ -478,267 +477,6 @@ QSettings uiSettings() { return QSettings(QStringLiteral("slate"), QStringLitera
 
 // ----- window -----
 
-// One enabled screen as KScreen reports it: its own pixel size, its scale, and whether it is the built-in panel.
-struct ScreenGeometry {
-    QString name;      // the output's name, such as eDP-1
-    QSizeF size;
-    double scale = 0;  // 0 when unknown
-    QSizeF mm;         // the physical size, empty when unknown
-    QPointF pos;       // where KDE has the screen, in logical pixels
-    bool panel = false;
-
-    // The screen's size on the desktop, in logical pixels.
-    QSizeF logicalSize() const {
-        const double s = scale > 0 ? scale : 1.0;
-        return QSizeF(size.width() / s, size.height() / s);
-    }
-
-    // The part of the desktop the screen covers, in logical pixels.
-    QRectF logicalRect() const { return QRectF(pos, logicalSize()); }
-
-    // The screen's real size in millimetres. Without KScreen's figure, its logical size at 96 dpi.
-    QSizeF physicalMM() const {
-        if (!mm.isEmpty()) return mm;
-        const QSizeF logical = logicalSize();
-        return QSizeF(logical.width() / 96 * 25.4, logical.height() / 96 * 25.4);
-    }
-};
-
-// The enabled screens, from kscreen-doctor's JSON. The built-in panel is the eDP, LVDS or DSI output.
-QList<ScreenGeometry> parseScreens(const QByteArray& json) {
-    QList<ScreenGeometry> screens;
-    const QJsonArray outputs = QJsonDocument::fromJson(json).object().value("outputs").toArray();
-    for (const QJsonValue& value : outputs) {
-        const QJsonObject output = value.toObject();
-        const QString name = output.value("name").toString();
-        const QJsonObject size = output.value("size").toObject();
-        if (!output.value("enabled").toBool() || size.value("width").toInt() <= 0) continue;
-        ScreenGeometry screen;
-        screen.size = QSizeF(size.value("width").toInt(), size.value("height").toInt());
-        screen.scale = output.value("scale").toDouble(0);
-        const QJsonObject mm = output.value("sizeMM").toObject();
-        screen.mm = QSizeF(mm.value("width").toInt(), mm.value("height").toInt());
-        screen.name = name;
-        const QJsonObject where = output.value("pos").toObject();
-        screen.pos = QPointF(where.value("x").toDouble(), where.value("y").toDouble());
-        screen.panel = name.startsWith("eDP") || name.startsWith("LVDS") || name.startsWith("DSI");
-        screens << screen;
-    }
-    return screens;
-}
-
-// The scale that suits a screen's density, in percent: its dpi over 96, in steps of 25%. 0 when unknown.
-int recommendedPercent(const QSizeF& pixels, const QSizeF& mm) {
-    if (mm.width() <= 0 || pixels.width() <= 0) return 0;
-    const double dpi = pixels.width() / (mm.width() / 25.4);
-    return std::max(100, qRound(dpi / 96.0 * 4) * 25);
-}
-
-// The name KDE shows for the tablet: its EDID maker and model.
-const char* const kTabletName = "SLE Slate";
-
-// The three facts a screen is known by: its diagonal in inches, its resolution and its scale.
-QString screenInfo(const ScreenGeometry& screen) {
-    const QSizeF mm = screen.physicalMM();
-    const double inches = std::hypot(mm.width(), mm.height()) / 25.4;
-    const int percent = screen.scale > 0 ? qRound(screen.scale * 100) : 100;
-    return QString::fromUtf8("%1″ · %2 × %3 · %4%")
-        .arg(inches, 0, 'f', 1)
-        .arg(qRound(screen.size.width()))
-        .arg(qRound(screen.size.height()))
-        .arg(percent);
-}
-
-// Where each enabled screen sits now, as KDE has placed it, each at its real size. Read only: moving screens is
-// KDE's job, so this shows the result and nothing else. It is read again when the settings open or change.
-class ScreenPreview : public QWidget {
-    Q_OBJECT
-
-public:
-    explicit ScreenPreview(QWidget* parent = nullptr) : QWidget(parent) {
-        setMinimumWidth(200);
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(kHeight);
-        setToolTip("Where the screens sit in KDE's display settings. Change them there.");
-        refresh(QSize());
-    }
-
-    // Reads the screens again, in the background, so the window never waits on kscreen-doctor. The tablet is the
-    // screen whose size is the tablet's pixel size. A request that comes during a read is run when that read ends.
-    void refresh(const QSize& tablet) {
-        tabletPixels_ = tablet;
-        if (probe_) {
-            again_ = true;
-            return;
-        }
-        QProcess* run = new QProcess(this);
-        probe_ = run;
-        // A failed start can be followed by finished, so the first of the two ends the read and the second is ignored.
-        auto done = [this](QProcess* ended, const QByteArray& json) {
-            if (probe_ != ended) return;
-            probe_ = nullptr;
-            screens_ = parseScreens(json);
-            ended->deleteLater();
-            update();
-            if (again_) {
-                again_ = false;
-                refresh(tabletPixels_);
-            }
-        };
-        connect(run, &QProcess::finished, this, [run, done](int, QProcess::ExitStatus) {
-            done(run, run->readAllStandardOutput());
-        });
-        connect(run, &QProcess::errorOccurred, this, [run, done](QProcess::ProcessError) {
-            done(run, QByteArray());
-        });
-        run->start("kscreen-doctor", {"-j"});
-        // A hung kscreen-doctor is stopped after 3 s, which ends the read through the finished signal.
-        QPointer<QProcess> guard(run);
-        QTimer::singleShot(3000, this, [guard] {
-            if (guard && guard->state() != QProcess::NotRunning) guard->kill();
-        });
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(palette().alternateBase());
-        painter.drawRect(rect());
-
-        if (screens_.isEmpty()) {
-            painter.setPen(palette().placeholderText().color());
-            painter.drawText(rect(), Qt::AlignCenter, "No screens found.");
-            return;
-        }
-
-        // Each screen at its real size, in millimetres. KDE's places are logical pixels, so they become millimetres
-        // with the built-in screen's density, the desktop's own reference. Two screens that touch in logical pixels
-        // can differ in density, so the converted places may leave a gap between them. A screen that touches a placed
-        // one is set flush against that edge instead, and its offset along the edge is taken in its own density.
-        const double lpm = logicalPerMM();
-        QList<QRectF> real;
-        QRectF bounds;
-        for (int i = 0; i < screens_.size(); ++i) {
-            const ScreenGeometry& screen = screens_[i];
-            QRectF r(screen.pos / lpm, screen.physicalMM());
-            const QRectF logical = screen.logicalRect();
-            for (int j = 0; j < i; ++j) {
-                const ScreenGeometry& other = screens_[j];
-                const QRectF otherLogical = other.logicalRect();
-                const QRectF& p = real[j];
-                const double otherMM = other.physicalMM().width() / std::max(1.0, otherLogical.width());
-                bool horizontal = false;
-                if (std::abs(logical.right() - otherLogical.left()) < 1) {
-                    r.moveLeft(p.left() - r.width());
-                    horizontal = true;
-                } else if (std::abs(logical.left() - otherLogical.right()) < 1) {
-                    r.moveLeft(p.right());
-                    horizontal = true;
-                } else if (std::abs(logical.bottom() - otherLogical.top()) < 1) {
-                    r.moveTop(p.top() - r.height());
-                } else if (std::abs(logical.top() - otherLogical.bottom()) < 1) {
-                    r.moveTop(p.bottom());
-                } else {
-                    continue;
-                }
-                // Along the shared edge, the offset is measured in the other screen's density.
-                if (horizontal) {
-                    r.moveTop(p.top() + (logical.top() - otherLogical.top()) * otherMM);
-                } else {
-                    r.moveLeft(p.left() + (logical.left() - otherLogical.left()) * otherMM);
-                }
-                break;
-            }
-            real << r;
-            bounds = bounds.isNull() ? r : bounds.united(r);
-        }
-
-        // All of them fitted to the widget and centred.
-        // Edge to edge sideways, so the screens can use the full width; a small margin above and below.
-        const QRectF area = rect().adjusted(0, 8, 0, -8);
-        const double fit = std::min(area.width() / std::max(1.0, bounds.width()),
-                                    area.height() / std::max(1.0, bounds.height()));
-        const QPointF origin = area.center() - fit * bounds.center();
-
-        int tabletNumber = 0;
-        for (int i = 0; i < screens_.size(); ++i) {
-            const ScreenGeometry& screen = screens_[i];
-            const QRectF r(origin + fit * real[i].topLeft(), fit * real[i].size());
-            const bool tablet = !screen.panel && tabletPixels_.isValid() && screen.size == QSizeF(tabletPixels_);
-            // The tablets are named as the host names them in their EDID: "SLE Slate 1", "SLE Slate 2", ...
-            if (tablet) ++tabletNumber;
-            const QString name = screen.panel ? "Built-in Screen"
-                                 : tablet     ? QString("%1 %2").arg(kTabletName).arg(tabletNumber)
-                                              : screen.name;
-            drawMonitor(painter, r, tablet, screen.panel ? 1 : 2, name, screenInfo(screen));
-        }
-    }
-
-private:
-    static constexpr int kHeight = 120;
-
-    QList<ScreenGeometry> screens_;
-    QSize tabletPixels_;
-    QProcess* probe_ = nullptr;  // the read in progress, if any
-    bool again_ = false;         // a refresh came in during a read
-
-    // Logical pixels per millimetre on the built-in screen; 96 dpi when there is no built-in screen.
-    double logicalPerMM() const {
-        for (const ScreenGeometry& screen : screens_) {
-            if (screen.panel) return screen.logicalSize().width() / screen.physicalMM().width();
-        }
-        return 96.0 / 25.4;
-    }
-
-    // One monitor: a tinted face (the tablet is blue), a coloured bar along the bottom, a numbered badge, its name,
-    // and its info line.
-    void drawMonitor(QPainter& p, const QRectF& r, bool selected, int number, const QString& name,
-                     const QString& info) const {
-        const QPalette pal = palette();
-        const QColor accent = QColor("#3daee9");
-        QColor face = selected ? accent : pal.base().color();
-        if (selected) face.setAlpha(45);
-        p.setPen(QPen(selected ? accent : pal.mid().color(), selected ? 1.5 : 1));
-        p.setBrush(face);
-        p.drawRect(r);
-
-        p.setPen(Qt::NoPen);
-        p.setBrush(selected ? accent : QColor("#7f8c8d"));
-        p.drawRect(QRectF(r.left() + 1, r.bottom() - 5, r.width() - 2, 4));
-
-        const QRectF badge(r.left() + 7, r.top() + 7, 20, 20);
-        p.setBrush(number == 1 ? QColor("#3daee9") : QColor("#8e44ad"));
-        p.drawEllipse(badge);
-        QFont bold = p.font();
-        bold.setBold(true);
-        p.setFont(bold);
-        p.setPen(Qt::white);
-        p.drawText(badge, Qt::AlignCenter, QString::number(number));
-
-        // The name and the info line, centred. When the info does not fit the box it breaks at its separators,
-        // so a narrow screen shows size, resolution and scale on their own lines instead of cutting them off.
-        p.setPen(pal.text().color());
-        QFont plain = p.font();
-        plain.setBold(false);
-        const QFontMetrics plainMetrics(plain);
-        const QStringList lines = plainMetrics.horizontalAdvance(info) <= r.width() - 8 ? QStringList{info}
-                                                                                       : info.split(" · ");
-        const double lineHeight = 16;
-        const double total = 18 + lineHeight * lines.size();
-        double y = r.center().y() - total / 2;
-        p.drawText(QRectF(r.left() + 4, y, r.width() - 8, 18), Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap,
-                   name);
-        p.setFont(plain);
-        y += 18;
-        for (const QString& line : lines) {
-            p.drawText(QRectF(r.left() + 4, y, r.width() - 8, lineHeight), Qt::AlignHCenter | Qt::AlignVCenter, line);
-            y += lineHeight;
-        }
-    }
-};
-
 // A tooltip text that wraps at a set width, like KDE's tooltips.
 QString wrappedTip(const QString& text) {
     return QString("<table width=\"260\"><tr><td>%1</td></tr></table>").arg(text.toHtmlEscaped().replace(QLatin1Char('\n'), QLatin1String("<br>")));
@@ -797,7 +535,6 @@ private:
     // Step 3: connection.
     QSpinBox* tablets_ = nullptr;
     // Step 4: screen.
-    ScreenPreview* position_ = nullptr;
     // Step 5: video.
     QComboBox* encoder_ = nullptr;
     QToolButton* encoderHint_ = nullptr;
@@ -1011,18 +748,11 @@ private:
         // ----- Screen (streaming only) -----
         QFormLayout* screen;
         auto* screenBox = section(screen);
-        position_ = new ScreenPreview;
-        // The preview spans the section's width, as KDE's panel does.
-        screen->addRow(position_);
-
         // KDE's display settings, where the screens are placed and scaled.
         auto* displayButton = new QPushButton("Display Configuration");
         displayButton->setToolTip("Opens KDE's display settings, where the virtual screen can be scaled and placed.");
         connect(displayButton, &QPushButton::clicked, this, &SettingsWindow::openDisplaySettings);
-        // This section has no side padding, so its label is widened by the padding the others have: the colons line up.
-        auto* moreLabel = fieldLabel("More settings:");
-        moreLabel->setFixedWidth(kLabelWidth + 18);
-        screen->addRow(moreLabel, row(displayButton));
+        screen->addRow(fieldLabel("More settings:"), row(displayButton));
 
         sections_ << screenBox;
         // The screens come first, then how many devices at once.
@@ -1157,9 +887,7 @@ private:
         for (QWidget* w : sections_) {
             if (auto* box = qobject_cast<QGroupBox*>(w)) {
                 if (box->layout()) {
-                    // The screen preview runs edge to edge; the other sections keep a side padding.
-                    const int side = box == screenBox ? 0 : 18;
-                    box->layout()->setContentsMargins(side, 8, side, 8);
+                    box->layout()->setContentsMargins(18, 8, 18, 8);
                     box->layout()->setSpacing(4);
                 }
             }
@@ -1350,7 +1078,6 @@ private:
 
 
         tablets_->setValue(cfg_["max_tablets"].toInt());
-        position_->refresh(QSize(cfg_["width"].toInt(), cfg_["height"].toInt()));
 
 
         set(encoder_, cfg_["encoder"]);
