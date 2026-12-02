@@ -158,5 +158,5 @@ previous version. The date defaults to today; `RELEASE_DATE=YYYY-MM-DD` override
 
 ## Screenshots for the docs
 
-`slate-gui --screenshot FILE` opens the settings window, saves a picture of it after a moment and quits.
+`slate-gui --screenshot FILE` opens the settings window, saves a picture of it after a moment and quits. With `--screenshot-about FILE` as well, it also saves a picture of the About dialog.
 The Android screenshot comes from `adb exec-out screencap -p > FILE`. Pictures live in `docs/screenshots/`.

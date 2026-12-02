@@ -46,6 +46,7 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
+#include <QDialog>
 #include <QShortcut>
 #include <QDesktopServices>
 #include <QUrl>
@@ -450,6 +451,26 @@ QIcon trayIconFor(const QString& style) {
     return themed.isNull() ? picture("slate-mono-dark-64.rgba") : themed;
 }
 
+// The logo with its name, in the version that suits the palette (white name on dark ones). The pictures are 3x the
+// size they are shown at and are scaled to the screen's pixel density.
+QPixmap logoPixmap(const QPalette& palette, qreal ratio, int height) {
+    const bool dark = palette.window().color().lightness() < 128;
+    const QPixmap source(dark ? ":/icons/slate-logo-dark.png" : ":/icons/slate-logo.png");
+    QPixmap pixmap = source.scaledToHeight(qRound(height * ratio), Qt::SmoothTransformation);
+    pixmap.setDevicePixelRatio(ratio);
+    return pixmap;
+}
+
+// The GitHub mark, a white shape on transparent, in the palette's text colour.
+QIcon githubIcon(const QPalette& palette) {
+    QImage mark(":/icons/github-mark.png");
+    QPainter tint(&mark);
+    tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    tint.fillRect(mark.rect(), palette.text().color());
+    tint.end();
+    return QIcon(QPixmap::fromImage(mark));
+}
+
 // The program's icon: the installed theme icon, or the built-in picture.
 QIcon appIcon() {
     const QIcon themed = QIcon::fromTheme("slate");
@@ -523,6 +544,17 @@ public:
 
     }
 
+public:
+    // For the documentation pictures: shows the About dialog, saves a picture of it and closes it.
+    void screenshotAbout(const QString& file) {
+        QDialog* dialog = buildAbout();
+        dialog->show();
+        QTimer::singleShot(600, dialog, [dialog, file] {
+            dialog->grab().save(file);
+            dialog->deleteLater();
+        });
+    }
+
 private:
     QVariantMap cfg_, saved_;
     Status status_;
@@ -572,8 +604,6 @@ private:
     bool toolsMissing_ = false;       // something Slate needs is not installed
     bool startAfterApply_ = false;    // the click that applied the settings was a Start
     QLabel* toolWarning_ = nullptr;
-    QLabel* logo_ = nullptr;
-    QToolButton* github_ = nullptr;
 
     static QLabel* hint(const QString& text) {
         auto* l = new QLabel(text);
@@ -787,7 +817,12 @@ private:
 
         tenBit_ = new QCheckBox("10-bit (HEVC Main10)");
         connect(tenBit_, &QCheckBox::toggled, this, [this](bool on) { cfg_["ten_bit"] = on; updateDirty(); });
-        video->addRow(fieldLabel("Colour depth:"), tenBit_);
+        video->addRow(fieldLabel("Colour depth:"), row(tenBit_, infoButton(
+            "The desktop itself is 8-bit, so 10-bit adds no colour. The encoder works with more precision, which smooths "
+            "gradients and reduces banding.\n\n"
+            "Needs an HEVC encoder and a device that decodes Main10 in hardware. It costs a little more encoding time, "
+            "and in a first test on an Intel laptop the live stream stalled, so try it before relying on it.\n\n"
+            "Needs a restart.")));
         sections_ << videoBox;
 
         // ----- Start -----
@@ -801,27 +836,30 @@ private:
             const int text = std::max({fm.horizontalAdvance("Start"), fm.horizontalAdvance("Stop"), fm.horizontalAdvance("Restart")});
             startStop_->setMinimumWidth(text + 48);
         }
-        autoLaunch_ = new QCheckBox("Open app on the tablet");
-        pointer_ = new QCheckBox("Keep cursor where pen lifted");
-        pointer_->setToolTip("Off: the pen and touch only drive the tablet's screen, and the mouse cursor "
-                             "stays wherever it was.");
-        autostart_ = new QCheckBox("Start with the desktop");
-        autostart_->setToolTip("Plugging in the tablet is then enough to start streaming.");
+        autoLaunch_ = new QCheckBox("Open app when plugged in");
+        pointer_ = new QCheckBox("Leave cursor where pen lifts");
+        autostart_ = new QCheckBox("Start when I log in");
         connect(autoLaunch_, &QCheckBox::toggled, this, [this](bool on) { cfg_["auto_launch_app"] = on; updateDirty(); });
         connect(pointer_, &QCheckBox::toggled, this, [this](bool on) { cfg_["pointer_handoff"] = on; updateDirty(); });
         connect(autostart_, &QCheckBox::clicked, this, &SettingsWindow::setAutostart);
-        token_ = new QCheckBox("Require session token");
+        token_ = new QCheckBox("Require pairing");
         connect(token_, &QCheckBox::toggled, this, [this](bool on) { cfg_["require_token"] = on; updateDirty(); });
         auto* behaviour = new QWidget;
         auto* bv = new QVBoxLayout(behaviour);
         bv->setContentsMargins(0, 0, 0, 0);
-        bv->addWidget(autoLaunch_);
-        bv->addWidget(pointer_);
-        bv->addWidget(autostart_);
+        bv->addWidget(row(autoLaunch_, infoButton(
+            "Slate opens its Android app on a device as soon as it is connected.\n\nNeeds a restart.")));
+        bv->addWidget(row(pointer_, infoButton(
+            "On: an ordinary mouse cursor stays where the pen was lifted.\n"
+            "Off: the pen and touch only drive the device's screen, and the mouse stays where it was.\n\n"
+            "Needs a restart.")));
+        bv->addWidget(row(autostart_, infoButton(
+            "Slate starts when you log in, so plugging in a device is enough.\n\nApplies at once.")));
         bv->addWidget(row(token_, infoButton(
-            "Off only for an app older than 1.1.0. Without it any local process can read the "
-            "screen and inject input.")));
-        start->addRow(fieldLabel("When streaming:"), behaviour);
+            "Only the Slate app paired with this computer can connect. Turn it off only on a computer you trust: "
+            "without it any local process can read the screen and inject input. Off only for an app older than 1.1.0.\n\n"
+            "Needs a restart.")));
+        start->addRow(fieldLabel("Behaviour:"), behaviour);
         sections_ << startBox;
 
         // ----- Appearance -----
@@ -869,21 +907,14 @@ private:
         // The program's logo and name on the left, then messages and the unsaved note. On the right: the tool
         // warning (only when something is missing), Apply, then the daemon's Start/Stop.
         auto* actions = new QHBoxLayout;
-        // The logo and the name as one picture, in the version that suits the theme.
-        logo_ = new QLabel;
-        updateLogo();
-        actions->addWidget(logo_);
-        // The repository, as a flat button with the GitHub mark in the text colour.
-        github_ = new QToolButton;
-        github_->setAutoRaise(true);
-        github_->setIconSize(QSize(18, 18));
-        github_->setToolTip("Slate on GitHub");
-        github_->setAccessibleName("Slate on GitHub");
-        github_->setCursor(Qt::PointingHandCursor);
-        connect(github_, &QToolButton::clicked, this,
-                [] { QDesktopServices::openUrl(QUrl("https://github.com/zakkyhidayat/Slate")); });
-        updateLogo();
-        actions->addWidget(github_);
+        auto* about = new QToolButton;
+        about->setText("About");
+        about->setIcon(QIcon::fromTheme("help-about"));
+        about->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        about->setAutoRaise(true);
+        about->setToolTip("About Slate");
+        connect(about, &QToolButton::clicked, this, &SettingsWindow::showAbout);
+        actions->addWidget(about);
         actions->addSpacing(8);
         message_->setWordWrap(false);
         actions->addWidget(message_);
@@ -962,28 +993,6 @@ private:
     }
 
     // Shows or hides the tray icon, as the Tray icon choice says.
-    // The logo with its name, in the version that suits the theme (white name on dark themes). The pictures are
-    // 3x the size they are shown at and are scaled to the screen's pixel density.
-    void updateLogo() {
-        if (!logo_) return;
-        const bool dark = palette().window().color().lightness() < 128;
-        const QPixmap source(dark ? ":/icons/slate-logo-dark.png" : ":/icons/slate-logo.png");
-        const qreal ratio = devicePixelRatioF();
-        const int height = 20;  // logical pixels
-        QPixmap pixmap = source.scaledToHeight(qRound(height * ratio), Qt::SmoothTransformation);
-        pixmap.setDevicePixelRatio(ratio);
-        logo_->setPixmap(pixmap);
-        if (github_) {
-            // The mark is a white shape on transparent; it takes the text colour of the theme.
-            QImage mark(":/icons/github-mark.png");
-            QPainter tint(&mark);
-            tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
-            tint.fillRect(mark.rect(), palette().text().color());
-            tint.end();
-            github_->setIcon(QIcon(QPixmap::fromImage(mark)));
-        }
-    }
-
     void applyTraySettings() {
         const bool show = saved_["tray_icon"].toString() != "none" && QSystemTrayIcon::isSystemTrayAvailable();
         // The picture must be set before the icon is shown, or Qt warns "No Icon set".
@@ -1030,7 +1039,6 @@ private:
         QWidget::changeEvent(event);
         if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange) {
             applyThemeColours();
-            updateLogo();
         }
     }
 
@@ -1182,6 +1190,54 @@ private:
         updateMainButton();
         autostart_->setChecked(status_.autostart);
         updateDirty();
+    }
+
+    // The About dialog: the logo, what Slate is, where it comes from, and a link to the repository.
+    QDialog* buildAbout() {
+        auto* dialogPtr = new QDialog(this);
+        QDialog& dialog = *dialogPtr;
+        dialog.setWindowTitle("About Slate");
+        auto* layout = new QVBoxLayout(&dialog);
+        layout->setContentsMargins(28, 24, 28, 20);
+        layout->setSpacing(12);
+        auto* logo = new QLabel;
+        logo->setPixmap(logoPixmap(palette(), devicePixelRatioF(), 44));
+        logo->setAlignment(Qt::AlignCenter);
+        layout->addWidget(logo);
+        auto* version = new QLabel(QString("Version %1").arg(SLATE_VERSION));
+        version->setAlignment(Qt::AlignCenter);
+        version->setForegroundRole(QPalette::PlaceholderText);
+        layout->addWidget(version);
+        auto* about = new QLabel(
+            "Slate turns an Android tablet or phone into a USB second screen and a graphics tablet for Linux.<br><br>"
+            "Slate is a fork of <a href=\"https://github.com/majmichu1/UScreen\">UScreen</a> by majmichu1, used under "
+            "the MIT license. Slate's own changes are free software under the GPL, version 3 or later.<br><br>"
+            "Built by Zakky Hidayat.");
+        about->setWordWrap(true);
+        about->setOpenExternalLinks(true);
+        about->setTextFormat(Qt::RichText);
+        about->setMinimumWidth(360);
+        layout->addWidget(about);
+        auto* buttons = new QHBoxLayout;
+        auto* github = new QPushButton("GitHub");
+        github->setIcon(githubIcon(palette()));
+        github->setToolTip("https://github.com/zakkyhidayat/Slate");
+        connect(github, &QPushButton::clicked, &dialog,
+                [] { QDesktopServices::openUrl(QUrl("https://github.com/zakkyhidayat/Slate")); });
+        auto* close = new QPushButton("Close");
+        close->setDefault(true);
+        connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+        buttons->addWidget(github);
+        buttons->addStretch(1);
+        buttons->addWidget(close);
+        layout->addLayout(buttons);
+        return dialogPtr;
+    }
+
+    void showAbout() {
+        QDialog* dialog = buildAbout();
+        dialog->exec();
+        delete dialog;
     }
 
     // The one button: Start, Stop, or Restart when there are changes to apply to a running daemon. It is greyed out
@@ -1340,10 +1396,15 @@ int main(int argc, char* argv[]) {
     // `slate-gui --screenshot FILE` saves a picture of the window once it has settled, then quits. Used for the
     // pictures in the documentation.
     const QStringList args = app.arguments();
+    const int shotAbout = args.indexOf("--screenshot-about");
+    if (shotAbout >= 0 && shotAbout + 1 < args.size()) {
+        const QString file = args.at(shotAbout + 1);
+        QTimer::singleShot(1500, &w, [&w, file] { w.screenshotAbout(file); });
+    }
     const int shot = args.indexOf("--screenshot");
     if (shot >= 0 && shot + 1 < args.size()) {
         const QString file = args.at(shot + 1);
-        QTimer::singleShot(2500, &w, [&w, &app, file] {
+        QTimer::singleShot(4000, &w, [&w, &app, file] {
             w.grab().save(file);
             app.quit();
         });
