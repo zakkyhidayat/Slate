@@ -858,7 +858,7 @@ private:
         root->addWidget(rule);
         auto* footer = new QWidget;
         auto* fv = new QVBoxLayout(footer);
-        fv->setContentsMargins(14, 6, 14, 8);
+        fv->setContentsMargins(14, 10, 14, 10);
         fv->setSpacing(4);
         message_ = hint("");
         message_->hide();
@@ -956,7 +956,7 @@ private:
         const bool dark = palette().window().color().lightness() < 128;
         const QPixmap source(dark ? ":/icons/slate-logo-dark.png" : ":/icons/slate-logo.png");
         const qreal ratio = devicePixelRatioF();
-        const int height = 16;  // logical pixels
+        const int height = 20;  // logical pixels
         QPixmap pixmap = source.scaledToHeight(qRound(height * ratio), Qt::SmoothTransformation);
         pixmap.setDevicePixelRatio(ratio);
         logo_->setPixmap(pixmap);
