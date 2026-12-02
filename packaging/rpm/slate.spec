@@ -2,7 +2,7 @@ Name:           slate
 Version:        1.2.15
 Release:        1%{?dist}
 Summary:        Android tablet as a USB second display and graphics tablet
-License:        MIT
+License:        GPL-3.0-or-later AND MIT
 URL:            https://github.com/zakkyhidayat/slate
 Source0:        slate-%{version}-linux-x86_64.tar.gz
 BuildArch:      x86_64

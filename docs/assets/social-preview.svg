@@ -13,7 +13,7 @@
 
   <!-- left column: the words -->
   <text x="80" y="150" font-family="IBM Plex Mono, monospace" font-size="19" letter-spacing="3"
-        fill="#f0a742">OPEN SOURCE · MIT · LINUX + ANDROID</text>
+        fill="#f0a742">OPEN SOURCE · GPL-3.0+ · LINUX + ANDROID</text>
 
   <text x="80" y="252" font-family="Instrument Serif, Georgia, serif" font-size="82" fill="#ece8df">Slate</text>
   <text x="80" y="330" font-family="Instrument Serif, Georgia, serif" font-size="46" fill="#ece8df">Your Android tablet,</text>

@@ -1,6 +1,6 @@
 # Slate for Linux
 
-> Open-source SuperDisplay alternative for Linux. Turns an Android 8.1+ tablet into a real extended USB display and a graphics tablet with S Pen pressure, tilt, eraser and stylus-button support. Direct ADB-over-USB over a normal data-capable cable; USB debugging required, no Wi-Fi, USB tethering, dummy HDMI plug or cloud account. MIT licensed. Not affiliated with Uscreen.tv.
+> Open-source SuperDisplay alternative for Linux. Turns an Android 8.1+ tablet into a real extended USB display and a graphics tablet with S Pen pressure, tilt, eraser and stylus-button support. Direct ADB-over-USB over a normal data-capable cable; USB debugging required, no Wi-Fi, USB tethering, dummy HDMI plug or cloud account. Licensed GPL-3.0-or-later; code inherited from UScreen remains MIT. Not affiliated with Uscreen.tv.
 
 Reference setup: Bazzite (Fedora Atomic) with KDE Plasma 6 on Wayland and an NVIDIA GPU, Samsung Galaxy Tab S9 Ultra. Packages for Debian/Ubuntu (.deb), openSUSE and Fedora (.rpm), Arch (PKGBUILD), and a portable tarball for everything else. Measured end-to-end latency over USB: about 22 ms median with H.264, 15–18 ms with HEVC. Wi-Fi is a fallback with the same median but a much worse tail.
 

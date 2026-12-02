@@ -9,7 +9,7 @@ authors:
     # Slate is a fork of UScreen by majmichu1.
 repository-code: "https://github.com/zakkyhidayat/slate"
 url: "https://github.com/zakkyhidayat/slate"
-license: MIT
+license: GPL-3.0-or-later
 version: "1.2.15"
 date-released: "2026-11-14"
 keywords:

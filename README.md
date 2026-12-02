@@ -7,7 +7,8 @@ connection: no Wi-Fi, USB tethering, dummy HDMI plug or cloud account. Screen
 and input data never leave the cable.
 
 > **Slate is a fork of [UScreen](https://github.com/majmichu1/UScreen) by
-> [majmichu1](https://github.com/majmichu1), used under the MIT license.** The
+> [majmichu1](https://github.com/majmichu1), used under the MIT license; Slate's own
+> changes are GPL-3.0-or-later.** The
 > original project, its history and its releases live there. See
 > [What is different from UScreen](#what-is-different-from-uscreen) below.
 
@@ -152,7 +153,7 @@ welcome.
 | S Pen pressure | **yes** | yes | yes | partial | partial |
 | Tilt, eraser, button | **yes** | yes | pressure/tilt via browser API, no eraser | no | no |
 | Hardware video encoding | NVENC / VAAPI / x264 | yes | yes (VAAPI/NVENC) | yes | yes |
-| Open source | **MIT** | no | AGPL | GPL | no |
+| Open source | **GPL-3.0+** | no | AGPL | GPL | no |
 | Dummy HDMI plug | **no** | no | sometimes | often | no |
 
 Also current: [MoreSpace](https://morespaceapp.com/) — a Linux host daemon
@@ -297,5 +298,14 @@ process on the device; it does not install or launch the app.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The bundled libevdi client library is LGPL-2.1
+Slate is free software under the **GNU General Public License, version 3 or
+(at your option) any later version** (GPL-3.0-or-later), see [LICENSE](LICENSE).
+
+Slate is a fork of UScreen, which is MIT-licensed: code inherited from UScreen
+stays under the MIT license, whose notice and copyright (c) 2026 majmichu1 are
+kept in [LICENSE-UScreen-MIT](LICENSE-UScreen-MIT). Slate's own changes are
+copyright (c) 2026 Zakky Hidayat and licensed GPL-3.0-or-later. The MIT license
+is compatible with the GPL, so the combined work is distributed under the GPL.
+
+The bundled libevdi client library is LGPL-2.1
 from DisplayLink, unmodified — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
