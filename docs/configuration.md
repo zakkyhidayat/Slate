@@ -5,7 +5,7 @@ run; every key is optional and a missing key keeps its default. Values outside
 the allowed range are clamped to the nearest allowed one (the daemon logs a
 warning). Most of this can also be changed from `slate-gui`, the ⚙ sheet in the tablet app, the tray
 icon or CLI flags (flags win over the file). Restart the daemon, or press
-**Apply**, for a change to take effect.
+**Restart** in `slate-gui`, for a change to take effect.
 
 Resolution, refresh rate, rotation, sharpness and stream detail are set in the
 tablet's settings panel. The daemon saves what the tablet sends, and the settings

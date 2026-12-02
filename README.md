@@ -77,10 +77,10 @@ things:
   opens with one button.
 - **HEVC on Intel and AMD GPUs.** `hevc_vaapi` is available next to
   `h264_vaapi`, including 10-bit (Main10).
-- **A smaller settings window.** The window shrinks to its content. Tool and
-  connection state is on the Start button (*Tools missing*, *Waiting for
-  connection*, *Start streaming*, *Stop streaming*), and a status icon beside
-  Apply lists what is installed. The tray icon choice includes *No tray icon*;
+- **A smaller settings window.** The window shrinks to its content. There is
+  one button: *Start*, *Stop*, or *Restart* when there are changes to a running
+  daemon (it checks the encoder and saves first). It is greyed out while a
+  tool is missing, and a status icon beside it lists what is installed. The tray icon choice includes *No tray icon*;
   with a tray, closing the window keeps Slate running there and it quits from
   the tray menu. The graphics-tablet switch is no longer in this window (the
   tablet app still has it).
