@@ -494,7 +494,7 @@ public:
         setWindowIcon(appIcon());
         // Small, like the original window: about 400 px wide, and not forced larger.
         // A fixed size: the window does not resize. Its content scrolls instead.
-        setFixedSize(640, 700);
+        // The window is as tall as its content needs, at a fixed width: no empty space under the settings.
 
         migrateLegacyConfig();
         cfg_ = loadConfig();
@@ -668,6 +668,7 @@ private:
 
     void buildUi() {
         auto* root = new QVBoxLayout(this);
+        root->setSizeConstraint(QLayout::SetFixedSize);
         // No side margin here: the settings area runs edge to edge. The header,
         // checklist and footer take their own side margins.
         root->setContentsMargins(0, 8, 0, 0);
@@ -679,6 +680,7 @@ private:
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
         auto* content = new QWidget;
         content_ = content;
         scroll_ = scroll;
@@ -687,6 +689,7 @@ private:
         scroll->viewport()->setAutoFillBackground(true);
         applyThemeColours();
         // The window has a fixed width, so the content fills it and the screen preview reaches both edges.
+        content->setMinimumWidth(640);
         scroll->setWidget(content);
         auto* body = new QVBoxLayout(content);
         // No side margin here: each section pads itself, so the screen preview can run edge to edge.
