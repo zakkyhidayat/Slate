@@ -956,7 +956,7 @@ private:
         const bool dark = palette().window().color().lightness() < 128;
         const QPixmap source(dark ? ":/icons/slate-logo-dark.png" : ":/icons/slate-logo.png");
         const qreal ratio = devicePixelRatioF();
-        const int height = 38;  // logical pixels
+        const int height = 30;  // logical pixels
         QPixmap pixmap = source.scaledToHeight(qRound(height * ratio), Qt::SmoothTransformation);
         pixmap.setDevicePixelRatio(ratio);
         logo_->setPixmap(pixmap);
