@@ -1,5 +1,5 @@
 Name:           slate
-Version:        1.2.15
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Android tablet as a USB second display and graphics tablet
 License:        GPL-3.0-or-later AND MIT

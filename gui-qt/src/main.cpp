@@ -907,13 +907,10 @@ private:
         // The program's logo and name on the left, then messages and the unsaved note. On the right: the tool
         // warning (only when something is missing), Apply, then the daemon's Start/Stop.
         auto* actions = new QHBoxLayout;
-        auto* about = new QToolButton;
-        about->setText("About");
+        auto* about = new QPushButton("About");
         about->setIcon(QIcon::fromTheme("help-about"));
-        about->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        about->setAutoRaise(true);
         about->setToolTip("About Slate");
-        connect(about, &QToolButton::clicked, this, &SettingsWindow::showAbout);
+        connect(about, &QPushButton::clicked, this, &SettingsWindow::showAbout);
         actions->addWidget(about);
         actions->addSpacing(8);
         message_->setWordWrap(false);

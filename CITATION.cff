@@ -10,7 +10,7 @@ authors:
 repository-code: "https://github.com/zakkyhidayat/slate"
 url: "https://github.com/zakkyhidayat/slate"
 license: GPL-3.0-or-later
-version: "1.2.15"
+version: "0.5.0"
 date-released: "2026-11-14"
 keywords:
   - linux

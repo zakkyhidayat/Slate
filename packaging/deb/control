@@ -1,5 +1,5 @@
 Package: slate
-Version: 1.2.15
+Version: 0.5.0
 Section: video
 Priority: optional
 Architecture: amd64
