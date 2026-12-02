@@ -1,4 +1,4 @@
-# Slate
+# <img src="packaging/icons/slate.svg" alt="" width="44" align="absmiddle"> Slate
 
 Slate turns an Android tablet or phone into a second monitor for Linux, over one USB
 cable. It creates a real extended display, not a mirror, and sends touch and pen back
@@ -14,7 +14,7 @@ the main target; see [compatibility](docs/compatibility.md) for the rest.
 
 ## Screenshots
 
-![Slate on a Galaxy Tab S11: the settings panel over the PC's screen](docs/screenshots/mockup-galaxy-tab-s11.png)
+![Slate on three devices in extended mode: a Galaxy Tab S11, a Lenovo Legion Y700 in portrait and a Galaxy Z Fold8 unfolded](docs/screenshots/devices-hero.png)
 
 ![The Slate settings window on a ThinkPad X13 running KDE Plasma](docs/screenshots/mockup-thinkpad-x13.png)
 
