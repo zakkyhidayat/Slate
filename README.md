@@ -1,26 +1,24 @@
-# Slate for Linux — Android Tablet as a USB Second Monitor
+# Slate: Android tablet or phone as a USB second monitor for Linux
 
-**Slate is an open-source SuperDisplay alternative for Linux.** It turns an
-Android 8.1+ tablet into a real extended USB display and a pressure-sensitive
-graphics tablet, with touch, S Pen pressure, tilt, eraser and stylus-button
-support.
+**Slate turns an Android 8.1+ tablet or phone into a real extended USB display
+and a pressure-sensitive graphics tablet for a Linux desktop**, with touch, S Pen
+pressure, tilt, eraser and stylus-button support. It uses a direct ADB-over-USB
+connection: no Wi-Fi, USB tethering, dummy HDMI plug or cloud account. Screen
+and input data never leave the cable.
 
-Slate is a fork of [UScreen](https://github.com/majmichu1/UScreen) by majmichu1, used under the MIT license.
+> **Slate is a fork of [UScreen](https://github.com/majmichu1/UScreen) by
+> [majmichu1](https://github.com/majmichu1), used under the MIT license.** The
+> original project, its history and its releases live there. See
+> [What is different from UScreen](#what-is-different-from-uscreen) below.
 
-Slate uses a direct ADB-over-USB connection — no Wi-Fi, USB tethering,
-dummy HDMI plug or cloud account required. Screen and input data never leave
-the cable.
+KDE Plasma on Wayland is the target desktop. Slate has **no releases yet**:
+[build it from source](#install-from-source).
 
-Tested on Bazzite (KDE Plasma, Wayland, NVIDIA) with a Samsung Galaxy Tab S9
-Ultra. Packages and installation instructions cover Bazzite, Fedora,
-Ubuntu/Debian, Arch Linux and openSUSE.
-
-[**Download the latest release**](https://github.com/zakkyhidayat/slate/releases/latest)
-· [Install](#quick-install)
+[Install](#install-from-source)
+· [What is different](#what-is-different-from-uscreen)
 · [Compatibility](docs/compatibility.md)
 · [Benchmarks](docs/benchmarks.md)
 · [FAQ](#faq)
-· [Website](https://github.com/zakkyhidayat/slate)
 
 ## Why Slate?
 
@@ -41,35 +39,73 @@ Ubuntu/Debian, Arch Linux and openSUSE.
 - **Honest about its edges.** KDE gets the full automation, other desktops
   get the display and manual mapping.
 
-## Quick install
+## What is different from UScreen
 
-**1. Linux side** — pick the file for your distribution from the
-[latest release](https://github.com/zakkyhidayat/slate/releases/latest):
+Slate keeps UScreen's architecture (an EVDI virtual display, an ffmpeg encoder,
+an adb transport, a Qt settings window and an Android app) and changes these
+things:
 
-| file | distribution |
-| --- | --- |
-| `slate_<ver>_amd64.deb` | Debian 12+, Ubuntu 22.04+, Mint, Pop — `sudo apt install ./slate_*.deb` |
-| `slate-<ver>-1.x86_64.rpm` | openSUSE (`zypper install`), Fedora (RPM Fusion first, then `dnf install --allowerasing`) |
-| `slate-<ver>-PKGBUILD.tar.gz` | Arch and derivatives — `mkdir slate && tar xf slate-*-PKGBUILD.tar.gz -C slate && cd slate && makepkg -si` |
-| `slate-<ver>-linux-x86_64.tar.gz` | Bazzite, Nobara, anything else — extract, `./scripts/install.sh` |
+- **A new name everywhere.** The binaries are `slate`, `slate-gui` and
+  `slate-daemon`; the Android app id is `com.slate`; the config lives in
+  `~/.config/slate`. On first run, an existing `~/.config/uscreen` folder is
+  copied across, so settings and the tablet pairing survive. Each tablet slot
+  shows up in KDE as **SLE Slate 1**, **SLE Slate 2**, and so on.
+- **Stream settings live on the tablet.** Resolution (chosen from the tablet's
+  own aspect ratio), rotation (auto, landscape or portrait), sharpness, stream
+  detail, bitrate and frame rate are set in the app, each with a short
+  explanation. The Linux window no longer repeats them.
+- **Portrait and auto rotation.** The virtual display is built at a portrait
+  size, so the desktop stands upright without stretching, and *auto* follows how
+  the tablet is held.
+- **KDE places the screen.** The daemon only enables the virtual output. Where
+  it sits, and its scale, are set in KDE's display settings, which the window
+  opens with one button.
+- **HEVC on Intel and AMD GPUs.** `hevc_vaapi` is available next to
+  `h264_vaapi`, including 10-bit (Main10).
+- **A smaller settings window.** The window shrinks to its content. Tool and
+  connection state is on the Start button (*Tools missing*, *Waiting for
+  connection*, *Start streaming*, *Stop streaming*), and a status icon beside
+  Apply lists what is installed. The tray icon choice includes *No tray icon*;
+  with a tray, closing the window keeps Slate running there and it quits from
+  the tray menu. The graphics-tablet switch is no longer in this window (the
+  tablet app still has it).
+- **A Material 3 lock screen** on the tablet while the computer is locked.
 
-Then `systemctl --user enable --now slate` (the tarball installer does this
-for you). Full details, including what the installer changes on the system,
-in [docs/installation.md](docs/installation.md).
+Credit for everything not listed here goes to UScreen and its contributors.
 
-**2. Tablet** — install `slate.apk` and enable USB debugging (Settings →
-Developer options).
+## Install from source
 
-**3. Plug in.** The daemon forwards the ports, launches the app and the
-tablet shows up as a monitor. `slate doctor` diagnoses anything that is off.
+Slate publishes no packages yet. Build it on the machine that will run it.
 
-Update both halves together: since 1.1.0 they share a session token.
+**1. Linux side.** Needs Rust, Qt 6, ffmpeg, adb (android-tools), the EVDI
+kernel module and its headers (`evdi`, `evdi-dkms`, or built from
+[DisplayLink/evdi](https://github.com/DisplayLink/evdi)).
 
-If Slate replaced a second monitor for you, a star on the repo and a
-[compatibility report](https://github.com/majmichu1/UScreen/issues/new?template=compatibility.yml)
-help the next Linux user find it.
+```bash
+git clone https://github.com/zakkyhidayat/Slate.git && cd Slate
+make setup-system   # one time: loads evdi and uinput at boot (asks for sudo)
+make install        # builds and installs into ~/.local
+```
 
-## Verified compatibility
+**2. Android side.** Build the app with the Android SDK and JDK 17 and install
+it with USB debugging on:
+
+```bash
+make android-install
+```
+
+**3. Plug in.** The daemon forwards the ports, launches the app and the tablet
+shows up as a monitor. `slate doctor` diagnoses anything that is off. Build and
+update both halves together: they share a session token.
+
+[docs/installation.md](docs/installation.md) still describes the packaged
+installs from UScreen's releases; treat it as a guide to what the installers
+change on the system, not as instructions for Slate packages that do not exist
+yet.
+
+## Verified compatibility (UScreen, upstream)
+
+These rows come from UScreen's own testing and external reports; they were not repeated for Slate.
 
 | host | tablet | result |
 | --- | --- | --- |
@@ -84,13 +120,20 @@ display is generated to match the tablet. More in
 
 ## Performance
 
-Measured on the reference hardware over USB (2960×1848, 90 fps target,
+UScreen's figures: measured on the reference hardware over USB (2960×1848, 90 fps target,
 constant-quality encoding):
 
 | | median | p95 |
 | --- | --- | --- |
 | H.264, NVENC | 18–22 ms | 23–31 ms |
 | HEVC, NVENC | 15–18 ms | 20–23 ms |
+
+**Slate, one measurement.** On an Intel Iris Xe laptop (VAAPI) with a Xiaomi
+tablet at 2560×1600 over USB, HEVC measured **26–28 ms** median encode-to-display
+(about 20 ms of that in the tablet's decoder). H.264 on the same tablet measured
+about **427 ms**; the cause is in the tablet's H.264 path and is not explained
+yet. 10-bit HEVC stalled in a live run and is not recommended for now. One
+laptop and one tablet is not a benchmark.
 
 The tablet's hardware decoder is most of the budget (~15 ms), the USB hop
 5–7 ms, the encoder under 1 ms. Method, CPU figures and limitations in
@@ -149,7 +192,7 @@ settings from the computer.
   an ordinary cursor where the pen was lifted.
 - **Orientation** — in the tablet's ⚙ sheet: rotate automatically with the
   tilt sensor, or pin *camera up* / *camera down*.
-- **Codec** — `h264_nvenc` by default because every device decodes it;
+- **Codec** — `h264_nvenc` by default because every device decodes it (`hevc_vaapi` and `h264_vaapi` for Intel and AMD GPUs);
   `hevc_nvenc` is sharper at the same bitrate and was faster on the reference
   tablet. `ten_bit` (HEVC Main10) smooths gradient banding — the desktop is
   8-bit, so it adds precision, not colour; it is not HDR.
@@ -209,18 +252,13 @@ More in [docs/faq.md](docs/faq.md).
 
 ## Releases
 
-Regular releases go out **on Saturday evenings (US Eastern time)**, with
-everything fixed that week; the [changelog](CHANGELOG.md) collects it under
-*Unreleased* until then. A fix ships straight away only when people cannot use
-Slate without it — a broken install, a black screen on a common setup. If
-you need something sooner, `main` is always buildable
-([docs/development.md](docs/development.md)).
-
-Update the Linux side and the APK together; they are versioned as one.
+Slate has no releases or release schedule yet. `main` is always buildable
+([docs/development.md](docs/development.md)). Update the Linux side and the APK
+together; they are versioned as one.
 
 ## Roadmap
 
-Shipped: extended display over USB, S Pen with pressure/tilt/eraser, graphics-
+Inherited from UScreen. Shipped: extended display over USB, S Pen with pressure/tilt/eraser, graphics-
 tablet mode switchable from the tablet, plug-and-play with autostart, tray
 icon, any-side placement, several tablets, HEVC and 10-bit,
 packages for five distribution families, `slate doctor`, measured latency.
@@ -249,8 +287,8 @@ the list; it is not next.
 
 Compatibility reports are the most useful thing right now; see
 [CONTRIBUTING.md](CONTRIBUTING.md). Issues tagged `good first issue` are
-self-contained. Questions go to
-[Discussions](https://github.com/majmichu1/UScreen/discussions).
+self-contained. Questions and reports go to
+[Issues](https://github.com/zakkyhidayat/Slate/issues).
 
 To check configuration delivery and decoder failure recovery against the real Android classes, connect a
 device and run `scripts/check-pending-config.sh DEVICE_SERIAL` with JDK 17
