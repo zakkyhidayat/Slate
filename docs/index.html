@@ -65,9 +65,24 @@ h1 { font-size: clamp(36px, 5.2vw, 58px); line-height: 1.07; letter-spacing: -0.
 .lead { font-size: 19px; color: var(--muted); margin: 0 0 30px; max-width: 34em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
 .note { margin: 22px 0 0; font-size: 14px; color: var(--muted); }
-.shot img { width: 100%; height: auto; display: block; transform-origin: 50% 50%; transition: transform 320ms cubic-bezier(.2, .7, .2, 1); }
-/* Hover zooms the picture in its frame so the app text reads; the frame itself never moves. Pointer devices only. */
-@media (hover: hover) and (pointer: fine) { .shot:hover img { transform: scale(1.12); } }
+.shot img { width: 100%; height: auto; display: block; }
+/* Connect animation: the tablet waits, the cable is plugged in, then the tablet shows the PC's screen. */
+.connect { margin: 0; position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
+.connect-stage { position: relative; aspect-ratio: 16 / 10; }
+.c-laptop { position: absolute; left: 3.75%; top: 15%; width: 61.25%; }
+.c-laptop img { display: block; width: 100%; height: auto; }
+.c-laptop-screen { position: absolute; left: 13.31%; top: 3.53%; width: 73.16%; height: 62.5%; object-fit: cover; }
+.c-tablet { position: absolute; left: 72.5%; top: 54%; width: 23.75%; }
+.c-tablet > img { display: block; width: 100%; height: auto; }
+.c-tablet-screen { position: absolute; left: 3.43%; top: 5.56%; width: 93%; height: 88.99%; overflow: hidden; border-radius: 3%; }
+.c-tablet-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.c-live { animation: c-live 9s ease-in-out infinite; opacity: 0; }
+.c-wait { animation: c-wait 9s ease-in-out infinite; opacity: 1; }
+.c-cable { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.c-cable path { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; animation: c-draw 9s ease-in-out infinite; }
+@keyframes c-draw { 0% { stroke-dashoffset: 1; } 25% { stroke-dashoffset: 0; } 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+@keyframes c-live { 0%, 38% { opacity: 0; } 46%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes c-wait { 0%, 38% { opacity: 1; } 46%, 88% { opacity: 0; } 96%, 100% { opacity: 1; } }
 .shot { border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--surface); }
 
 section { padding: 64px 0; }
@@ -118,7 +133,13 @@ footer p { margin: 0; }
   section { padding: 48px 0; }
   .fork { padding: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .shot img { transition: none; } .shot:hover img { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .c-live, .c-wait, .c-cable path { animation: none; }
+  .c-cable path { stroke-dashoffset: 0; }
+  .c-live { opacity: 1; }
+  .c-wait { opacity: 0; }
+}
 </style>
 </head>
 <body>
@@ -154,8 +175,21 @@ footer p { margin: 0; }
         </div>
         <p class="note">Free software, GPL-3.0-or-later. A fork of <a href="https://github.com/majmichu1/UScreen">UScreen</a>.</p>
       </div>
-      <figure class="shot" style="margin:0">
-        <img src="screenshots/mockup-galaxy-tab-s11.png" width="1505" height="1001" alt="The Slate app on a Galaxy Tab S11: its settings panel for resolution, rotation and sharpness, over the PC's screen">
+      <figure class="connect" role="img" aria-label="Animation: the tablet waits for the PC, a USB cable connects it to the laptop, and the tablet then shows the PC's screen.">
+        <div class="connect-stage">
+          <div class="c-laptop">
+            <img src="screenshots/frame-laptop.png" alt="">
+            <img class="c-laptop-screen" src="screenshots/desktop-clean.png" alt="">
+          </div>
+          <svg class="c-cable" viewBox="0 0 1600 1000" aria-hidden="true"><path pathLength="1" d="M1036 800 C1100 820 1100 660 1160 660"/></svg>
+          <div class="c-tablet">
+            <img src="screenshots/frame-tablet.png" alt="">
+            <div class="c-tablet-screen">
+              <img class="c-wait" src="screenshots/tablet-waiting.png" alt="">
+              <img class="c-live" src="screenshots/desktop-clean.png" alt="">
+            </div>
+          </div>
+        </div>
       </figure>
     </div>
   </div>
