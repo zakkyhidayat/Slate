@@ -86,6 +86,10 @@ h2 { font-size: clamp(28px, 3.6vw, 38px); letter-spacing: -0.02em; line-height: 
 pre { margin: 12px 0 0; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); overflow-x: auto; font: 500 13.5px/1.55 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; color: var(--ink); }
 code { font: 500 .9em ui-monospace, Menlo, Consolas, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 2px 6px; border-radius: 6px; }
 pre code { background: none; padding: 0; }
+table.deps { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 15px; }
+table.deps th, table.deps td { text-align: left; padding: 10px 12px; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+table.deps th { font-weight: 700; }
+.deps-note { color: var(--muted); font-size: 14px; margin: 0 0 36px; max-width: 40em; }
 
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
 .stat { display: flex; gap: 36px; flex-wrap: wrap; margin-top: 8px; }
@@ -189,7 +193,20 @@ footer p { margin: 0; }
   <section id="install">
     <div class="wrap">
       <h2>Install from source</h2>
-      <p class="sub">Slate has no packaged releases yet, so you build it on the machine that will run it. You need Rust, Qt 6, ffmpeg, adb and the EVDI kernel module.</p>
+      <p class="sub">Slate has no packaged releases yet, so you build it on the machine that will run it. Install the packages for your distribution first, then build. You also need Rust and Qt 6 (Widgets and Network).</p>
+      <table class="deps">
+        <thead>
+          <tr><th>Distribution</th><th>Install these first</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>openSUSE Tumbleweed</td><td><code>ffmpeg</code> from Packman, because the OSS build has no VAAPI H.264 encoder. Also <code>android-tools</code>, <code>evdi</code>, <code>evdi-devel</code> and <code>libevdi1</code>.</td></tr>
+          <tr><td>Arch, CachyOS, EndeavourOS</td><td><code>ffmpeg</code> and <code>android-tools</code>, plus <code>evdi-dkms</code> from the AUR.</td></tr>
+          <tr><td>Debian 12+, Ubuntu 22.04+</td><td><code>ffmpeg</code>, <code>adb</code>, <code>evdi-dkms</code>, <code>libevdi1</code> and <code>libevdi-dev</code>.</td></tr>
+          <tr><td>Fedora</td><td><code>ffmpeg</code> and <code>android-tools</code> from RPM Fusion. EVDI is not packaged, so build the module from <a href="https://github.com/DisplayLink/evdi">DisplayLink/evdi</a>.</td></tr>
+          <tr><td>Anything else</td><td><code>ffmpeg</code>, <code>adb</code> (from android-tools), and the EVDI module with libevdi.</td></tr>
+        </tbody>
+      </table>
+      <p class="deps-note">Only openSUSE Tumbleweed has been checked end to end. The other rows come from the installer script and are not tested yet.</p>
       <ol class="steps">
         <li>
           <h3>Build the Linux side</h3>
