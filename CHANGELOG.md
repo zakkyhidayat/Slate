@@ -8,6 +8,13 @@ Full notes for each version are on the
 Slate now drives tablets over the USB cable only, and makes no outbound
 requests of its own.
 
+- EVDI loads with a `softdep` that puts the GPU driver first, so the GPU keeps
+  its DRM card number after a reboot (upstream UScreen issue #67, black screen).
+- The boot-time EVDI device count is 1 everywhere: `packaging/slate-evdi.conf`
+  said 2, `make setup-system` wrote 1. Two devices showed a second empty
+  display with no tablet connected.
+- `cosmic_auto_enable` (default `true`): set it to `false` to stop the daemon
+  switching the virtual output on and off with `cosmic-randr` (upstream issue #57).
 - Resolution, rotation, sharpness and stream detail are set in the tablet's
   settings panel now, with the refresh rate and bitrate. The tablet sends them on
   every connect and on each change, and the daemon applies them. The settings
