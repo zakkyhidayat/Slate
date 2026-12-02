@@ -1,20 +1,21 @@
 # Compatibility
 
 What Slate has actually been run on. Rows come from the maintainer and from
-[compatibility reports](https://github.com/majmichu1/UScreen/issues?q=label%3Acompatibility);
-please add yours.
+[compatibility reports](https://github.com/majmichu1/UScreen/issues?q=label%3Acompatibility),
+which were filed against UScreen. Version numbers in the tables are UScreen releases
+unless a row says Slate. Please add yours.
 
 ## Host
 
 | distribution | desktop | GPU / encoder | result | source |
 | --- | --- | --- | --- | --- |
 | Bazzite (Fedora Atomic 42) | KDE Plasma 6, Wayland | NVIDIA RTX 5060 Laptop, `h264_nvenc` / `hevc_nvenc` | works; all measurements in [benchmarks.md](benchmarks.md) | maintainer |
-| Arch Linux | KDE Plasma, Wayland | — | works — externally verified on a real system twice. v1.0.2: installed through `install.sh` plus the EVDI initialisation described in the issue; the application connected and ran successfully. v1.1.0: the PKGBUILD via `makepkg -si` with `evdi-dkms` from the AUR, no dependency or path issues; menu entry, tray icon and its Settings entry all work. A bug from that report — input staying on the laptop screen after leaving graphics-tablet mode ([issue #6](https://github.com/majmichu1/UScreen/issues/6)) — is fixed in 1.2.0 | [v1.0.2 report](https://github.com/majmichu1/UScreen/issues/2#issuecomment-5478643599), [v1.1.0 PKGBUILD report](https://github.com/majmichu1/UScreen/issues/3#issuecomment-5494961262) |
-| KDE Neon (Plasma 6.7.5) | KDE Plasma, Wayland | AMD, `h264_vaapi` | works — touch, pen tilt (1.2.3) and daemon-at-boot with the virtual monitor appearing only while the tablet is attached (1.2.3), all confirmed by the reporter; evdi had to be installed by hand | [issue #9](https://github.com/majmichu1/UScreen/issues/9#issuecomment-5661447326), [#11](https://github.com/majmichu1/UScreen/issues/11) |
-| Q4OS 6 (Debian 13) | KDE Plasma 6.2 | — | works on a mainline 6.14 kernel once the evdi module is built from upstream — Debian's `evdi-dkms` 1.14.8 does not build there; the `.deb` installs cleanly since 1.2.3 | [issue #13](https://github.com/majmichu1/UScreen/issues/13) |
-| Q4OS 6 (Debian 13) | KDE Plasma 6.3 | AMD 3020e iGPU, `h264_vaapi` | works on a two-core, 3 GB laptop — about 30 s to the first picture and around 150 ms touch-to-screen; usable, not pleasant | [issue #17](https://github.com/majmichu1/UScreen/issues/17) |
-| Arch Linux | KDE Plasma 6.7.5, Wayland | Intel Raptor Lake-P iGPU, `h264_vaapi` | works; on a mixed-scale layout the parked mouse cursor lands left of the pen — `pointer_handoff = false` avoids it | [issue #18](https://github.com/majmichu1/UScreen/issues/18) |
-| Fedora 44 | KDE Plasma | — | works — "near perfectly" with a Galaxy Tab S9 FE, used for drawing; the one complaint (app locked to a single landscape direction) is being addressed | [discussion #7](https://github.com/majmichu1/UScreen/discussions/7) |
+| Arch Linux | KDE Plasma, Wayland | — | works: externally verified on a real system twice. v1.0.2: installed through `install.sh` plus the EVDI initialisation described in the issue; the application connected and ran successfully. v1.1.0: the PKGBUILD via `makepkg -si` with `evdi-dkms` from the AUR, no dependency or path issues; menu entry, tray icon and its Settings entry all work. A bug from that report: input staying on the laptop screen after leaving graphics-tablet mode ([issue #6](https://github.com/majmichu1/UScreen/issues/6)): is fixed in 1.2.0 | [v1.0.2 report](https://github.com/majmichu1/UScreen/issues/2#issuecomment-5478643599), [v1.1.0 PKGBUILD report](https://github.com/majmichu1/UScreen/issues/3#issuecomment-5494961262) |
+| KDE Neon (Plasma 6.7.5) | KDE Plasma, Wayland | AMD, `h264_vaapi` | works: touch, pen tilt (1.2.3) and daemon-at-boot with the virtual monitor appearing only while the tablet is attached (1.2.3), all confirmed by the reporter; evdi had to be installed by hand | [issue #9](https://github.com/majmichu1/UScreen/issues/9#issuecomment-5661447326), [#11](https://github.com/majmichu1/UScreen/issues/11) |
+| Q4OS 6 (Debian 13) | KDE Plasma 6.2 | — | works on a mainline 6.14 kernel once the evdi module is built from upstream: Debian's `evdi-dkms` 1.14.8 does not build there; the `.deb` installs cleanly since 1.2.3 | [issue #13](https://github.com/majmichu1/UScreen/issues/13) |
+| Q4OS 6 (Debian 13) | KDE Plasma 6.3 | AMD 3020e iGPU, `h264_vaapi` | works on a two-core, 3 GB laptop: about 30 s to the first picture and around 150 ms touch-to-screen; usable, not pleasant | [issue #17](https://github.com/majmichu1/UScreen/issues/17) |
+| Arch Linux | KDE Plasma 6.7.5, Wayland | Intel Raptor Lake-P iGPU, `h264_vaapi` | works; on a mixed-scale layout the parked mouse cursor lands left of the pen: `pointer_handoff = false` avoids it | [issue #18](https://github.com/majmichu1/UScreen/issues/18) |
+| Fedora 44 | KDE Plasma | — | works: "near perfectly" with a Galaxy Tab S9 FE, used for drawing; the one complaint (app locked to a single landscape direction) is being addressed | [discussion #7](https://github.com/majmichu1/UScreen/discussions/7) |
 | Debian 12 | — | — | package installs and binaries run; not exercised with a tablet | maintainer, container |
 | Fedora 42 | — | — | rpm installs; evdi must be built from source | maintainer, container |
 | openSUSE Tumbleweed | — | — | dependencies resolve; not exercised with a tablet | maintainer, container |
@@ -36,7 +37,7 @@ Requirements that follow from the design:
   `hyprctl` when Hyprland leaves it off, and pins the pen and touch to it. A
   monitor rule of your own for the output takes precedence. Written against
   Hyprland's documented `hyprctl` interface and not yet confirmed on real
-  hardware — reports welcome in
+  hardware: reports welcome in
   [#19](https://github.com/majmichu1/UScreen/issues/19).
 - **COSMIC** (from 1.2.8): the daemon switches the virtual output on with
   `cosmic-randr`. Not yet confirmed on real hardware, see
@@ -53,7 +54,7 @@ Requirements that follow from the design:
   [#4](https://github.com/majmichu1/UScreen/issues/4).
 - **Other desktops** (Sway, COSMIC, other wlroots compositors): the virtual display and the stream
   work wherever EVDI does, but output placement and input mapping are not
-  automated — assign the "Slate Pen"/"Slate Touch" devices to the Slate
+  automated: assign the "Slate Pen"/"Slate Touch" devices to the Slate
   output in your desktop's settings. Reports welcome.
 - **Mapping the pen by hand**, where the daemon cannot: KDE, System Settings →
   Drawing Tablet → "Slate Pen" → Output, then Touchscreen for "Slate
@@ -80,13 +81,13 @@ Requirements that follow from the design:
 | Samsung Galaxy Tab A9+ | 16 | — | works on Ubuntu 26.04 GNOME | [issue #28](https://github.com/majmichu1/UScreen/issues/28) |
 | Lenovo Tab4 8 Plus (TB-8704F) | 11 | — | works on Fedora 44 Cinnamon | [issue #46](https://github.com/majmichu1/UScreen/issues/46) |
 
-Any Android 8.1+ device with a hardware H.264 decoder should work — the app
+Any Android 8.1+ device with a hardware H.264 decoder should work: the app
 reports its own panel size and the virtual display is generated to match.
 HEVC is optional and only worth enabling where `slate doctor` reports a
 hardware HEVC decoder.
 
 ## Not supported
 
-- Windows or macOS hosts (SuperDisplay covers those).
+- Windows or macOS hosts.
 - iPads.
 - Android below 8.1.

@@ -1,15 +1,26 @@
 # Benchmarks
 
-Numbers measured by the project, with the method, so they can be reproduced
-or argued with. They are from one machine and one tablet; other hardware will
-differ.
+This page has the method and the numbers. Most figures come from UScreen 1.0 to 1.1
+on one reference machine, since Slate keeps the same capture and encode path. Slate's
+own measurement is below. Every figure is from one machine and one tablet, so other
+hardware will differ.
+
+## Slate
+
+One measurement on an Intel Iris Xe laptop (VAAPI) with a Xiaomi tablet at 2560×1600
+over USB, with HEVC: **26–28 ms** median from encode to display, about 20 ms of it in
+the tablet's decoder. H.264 on the same tablet measured about **427 ms**. The cause is
+in the tablet's H.264 path and is not explained yet. 10-bit HEVC stalled in a live run,
+so it is not recommended for now.
+
+## UScreen reference setup
 
 ## Test configuration
 
 | | |
 | --- | --- |
 | Date | 2026-08-26 to 2026-08-31 |
-| Slate | 1.0.0 – 1.1.0 |
+| UScreen | 1.0.0 – 1.1.0 |
 | Host | Laptop, NVIDIA GeForce RTX 5060 Laptop GPU, Bazzite (Fedora Atomic) with KDE Plasma 6 on Wayland, kernel 7.2 |
 | Tablet | Samsung Galaxy Tab S9 Ultra (Snapdragon 8 Gen 2), 2960×1848 @ 90 Hz |
 | Link | USB-C cable, adb over USB |
@@ -25,7 +36,7 @@ sends it back over the input socket with the time it spent on the tablet
 (arrival → on screen). The daemon then reports, every five seconds:
 
 - **encode→display**: total time from the frame leaving the encoder to being
-  on the tablet's screen, on the host's clock — no clock synchronisation
+  on the tablet's screen, on the host's clock. No clock synchronisation is
   needed;
 - the tablet's **decode+render** share of that, and the remainder as **wire**.
 
@@ -95,5 +106,5 @@ on the roadmap.
 - No measurement yet of AMD/Intel VAAPI encoders or of libx264.
 
 Reports with other hardware are welcome as
-[compatibility issues](https://github.com/majmichu1/UScreen/issues/new?template=compatibility.yml);
-the daemon's `Latency encode→display` log line is all it takes.
+[compatibility issues](https://github.com/zakkyhidayat/Slate/issues/new?template=compatibility.yml).
+The daemon's `Latency encode→display` log line is all it takes.

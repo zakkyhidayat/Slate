@@ -13,7 +13,7 @@ window only shows them, with a button for KDE's display settings.
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
-| `encoder` | `h264_nvenc` | `h264_nvenc`, `hevc_nvenc`, `h264_vaapi`, `libx264` | Video encoder. `slate doctor` shows which ones work on this machine; `slate check-encoder -- NAME` tests one without starting the daemon. |
+| `encoder` | `h264_nvenc` | `h264_nvenc`, `hevc_nvenc`, `h264_vaapi`, `hevc_vaapi`, `libx264`, `libopenh264` | Video encoder. `slate doctor` shows which ones work on this machine; `slate check-encoder -- NAME` tests one without starting the daemon. HEVC is needed for 10-bit. |
 | `fps` | `60` | 10–90 | Target frame rate. |
 | `bitrate` | `20000` | 1000–60000 (kbps) | Ceiling for bursts. With constant quality it is `quality`, not this, that sets sharpness. |
 | `quality` | `18` | 12–32 | Sharpness, set on the tablet. Constant-quality target: lower is sharper and uses more bits. |
@@ -26,6 +26,7 @@ window only shows them, with a button for KDE's display settings.
 | `pointer_handoff` | `true` | | Leave an ordinary cursor where the pen was lifted. `false` creates no such device; the mouse stays where it was. |
 | `vaapi_device` | `""` | a render node | e.g. `/dev/dri/renderD129`. Empty picks the first node that really encodes a frame. |
 | `auto_launch_app` | `true` | | Start the app on the tablet when it is plugged in. Read at each plug-in, so no restart is needed. |
+| `tray_icon` | `"system"` | `system`, `dark`, `light`, `original`, `none` | The tray icon style. `none` runs without a tray icon; closing the window then quits Slate. Applies at once. |
 | `video_port`, `input_port` | `8890`, `8891` | | Loopback ports for video and for input/control. Change them only if something else uses these. |
 
 ## Per-tablet settings

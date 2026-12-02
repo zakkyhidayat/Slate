@@ -1,13 +1,8 @@
 # FAQ
 
-**What is the best open-source SuperDisplay alternative for Linux?**
-Slate is built for exactly that: a real extended display on an Android
-tablet over a USB cable, with S Pen pressure and tilt, on a Linux host.
-SuperDisplay itself supports only Windows and macOS hosts.
-
 **Can an Android tablet be used as a real second monitor on Linux?**
 Yes. Slate creates a virtual display through the EVDI kernel module, so the
-tablet shows up in your display settings like any other monitor — windows can
+tablet shows up in your display settings like any other monitor. Windows can
 be moved onto it, it has its own resolution and position, and it is not a
 mirror.
 
@@ -15,9 +10,6 @@ mirror.
 Yes, over a normal data-capable USB cable (charge-only cables carry no data).
 It uses the adb connection that USB debugging provides; no special cable and
 no USB tethering.
-
-**Does Slate require USB tethering or Wi-Fi?**
-No. USB tethering is not needed; USB debugging is.
 
 **Does Slate support Samsung S Pen pressure and tilt?**
 Yes: pressure, tilt, the eraser end and the stylus button are all forwarded
@@ -42,11 +34,11 @@ Choose it in the tablet's settings panel, under Resolution. The tablet sends
 its choice on every connect, so it stays. Native means the tablet's own screen
 size, and it follows the tablet if the tablet's screen changes.
 
-**Light pen taps are missed — can I fix that?**
+**Light pen taps are missed. Can I fix that?**
 On some tablets (reported with a Xiaomi Pad 7 and Focus Pen Pro) a very light
 tap arrives with no pressure at all, and libinput, which decides when the tip
-is down from the pressure, drops it. Slate now never reports less than the
-smallest pressure while the pen touches (1.2.10). libinput's own threshold for
+is down from the pressure, drops it. Slate never reports less than the
+smallest pressure while the pen touches. libinput's own threshold for
 a tip-down is higher than that, though, so the reporter also lowered it with a
 libinput quirk, which made light taps register reliably. It is not installed
 automatically, because a quirk file is read by every program that uses
@@ -67,43 +59,16 @@ It has been confirmed on one setup; tell me how it goes on yours. To undo it,
 delete those four lines.
 
 **Does Slate work on Bazzite and KDE Wayland?**
-That is the reference setup. KDE on Wayland gets automatic output placement,
+Bazzite on KDE Wayland is the reference setup. KDE on Wayland gets automatic output placement,
 input mapping and on-screen-keyboard suppression. Since 1.2.7 Hyprland gets
 the output switched on and the input mapped through `hyprctl`, and GNOME
 (Wayland) and X11 sessions get the pen and touch mapped from 1.2.8. Other
 desktops get the display and the stream; mapping is manual there.
 
-**Does Slate require a dummy HDMI plug?**
-No. The virtual display is created in software by EVDI.
-
-**What Android versions are supported?**
-Android 8.1 and newer, on any device with a hardware H.264 decoder.
-
-**Is screen or input data sent to the cloud?**
-No. Screen and input data never leave the cable, and Slate makes no outbound
-requests of its own. See [SECURITY.md](../SECURITY.md).
-
-**How is Slate different from Weylus?**
-Weylus turns the tablet's browser into an input device and can show your
-screen in it; a separate virtual display has to be set up by hand if you want
-extension. Slate creates the virtual display itself, streams it with
-hardware encoding to a native app with hardware decoding, and maps the input
-devices onto that display automatically on KDE.
-
-**How is it different from Sunshine/Moonlight?**
-Those are game-streaming tools: they mirror or stream a display that has to
-exist already (often a dummy plug), over the network. Slate creates the
-display and works over USB with pen input as a tablet device.
-
-**What latency should I expect?**
-On the reference hardware: about 19–22 ms median end-to-end with H.264,
-15–18 ms with HEVC, over USB. The tablet's decoder is most of it.
-
 **Can I use two tablets?**
 Yes: one screen per EVDI device, so as many tablets as you have EVDI devices and
-USB ports (USB 3 or later is best for the bandwidth). Verified with one
-real tablet plus a loopback stand-in — reports with two real ones welcome.
+USB ports (USB 3 or later is best for bandwidth). Slate has been tested with one
+real tablet and a loopback stand-in; reports with two real tablets are welcome.
 
-**How do I uninstall Slate completely?**
-The exact commands, including the system files the installer creates, are in
-[SECURITY.md](../SECURITY.md#how-to-uninstall-completely).
+**What latency should I expect?**
+One measurement, on an Intel Iris Xe laptop with a 2560×1600 tablet over USB: 26–28 ms median from encode to display, with HEVC. The tablet's decoder is most of it. See [benchmarks.md](benchmarks.md) for the method and the other figures.

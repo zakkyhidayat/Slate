@@ -14,7 +14,7 @@ No EVDI device exists and creating one needs root. Check
 # for this boot
 echo 1 | sudo tee /sys/devices/evdi/add
 # for every boot
-echo 'options evdi initial_device_count=2' | sudo tee /etc/modprobe.d/slate-evdi.conf
+echo 'options evdi initial_device_count=N' | sudo tee /etc/modprobe.d/slate-evdi.conf   # N = tablets you want; make setup-system writes 1
 sudo modprobe -r evdi && sudo modprobe evdi
 ```
 
@@ -34,15 +34,15 @@ sudo udevadm control --reload && sudo udevadm trigger --name-match=uinput
 
 ## The app keeps opening and closing / "did not authenticate"
 
-The app is older than the daemon. Since 1.1.0 a session token is required;
-install the APK from the same release as the Linux side. The daemon retries
-delivering the token with an increasing interval, so after updating the app
-it connects within seconds without re-plugging.
+The app and the daemon do not match. Both need the session token, so build the
+APK and the Linux side from the same commit. After updating, the daemon retries
+delivering the token with an increasing interval, so the app connects within
+seconds without re-plugging.
 
 ## Black screen on the tablet
 
-1. `slate status` — is the daemon running?
-2. `adb reverse --list` — are ports 8890/8891 forwarded?
+1. `slate status`: is the daemon running?
+2. `adb reverse --list`: are ports 8890/8891 forwarded?
 3. `RUST_LOG=slate=debug slate start` in a terminal and watch for
    "Enabling EVDI output" and "Encoder started".
 4. Check the display settings: the virtual output may be disabled there.
@@ -61,17 +61,13 @@ The daemon turns KDE's virtual keyboard off while it runs and restores the
 setting on exit. If it stays off after a crash, run the daemon once more and
 stop it normally, or set it back in System Settings → Virtual Keyboard.
 
-## `GLIBC_2.43' not found`
-
-You have binaries from a release before 1.1.0. Current releases are built
-against Debian 12's glibc and run on anything since; update.
-
 ## Two EVDI devices, wrong one used
 
-With one tablet the helper picks any free EVDI card. That is fine; the
-number is not meaningful.
+With one tablet the helper picks any free EVDI card, which is fine. The card
+numbers only matter with several tablets, and the daemon pins each tablet to its
+own card.
 
 ## Getting more help
 
-Open an issue with the output of `slate doctor` and the daemon log, or ask in
-[Discussions](https://github.com/majmichu1/UScreen/discussions).
+Open an [issue](https://github.com/zakkyhidayat/Slate/issues) with the output of
+`slate doctor` and the daemon log.

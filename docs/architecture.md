@@ -34,10 +34,10 @@
 
 ## Processes
 
-- `slate` — the daemon: adb monitor, per-tablet sessions, config. The tray icon lives in `slate-gui`.
-- `evdi_helper` — one per tablet slot, owns one EVDI card.
-- `ffmpeg` — one per slot (unless built with the in-process encoder).
-- `slate-gui` — optional settings window, talks to the daemon through the
+- `slate`: the daemon, with the adb monitor, per-tablet sessions and config. The tray icon lives in `slate-gui`.
+- `evdi_helper`: one per tablet slot, owns one EVDI card.
+- `ffmpeg`: one per slot (unless built with the in-process encoder).
+- `slate-gui`: optional settings window, talks to the daemon through the
   config file and the PID file.
 
 ## Protocol

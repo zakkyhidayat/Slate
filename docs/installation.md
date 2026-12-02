@@ -1,77 +1,56 @@
 # Installing Slate for Linux
 
-Two halves: the Linux side (daemon and GUI, which also has the tray icon) and the Android app. They ship
-together in every [release](https://github.com/zakkyhidayat/slate/releases/latest)
-and must be updated together — the session token between them needs both.
+Slate has no packaged releases yet, so you build it on the machine that will use it.
+Two halves: the Linux side (the daemon, the settings window and the tray icon) and the
+Android app. Build them from the same commit: they share a session token.
 
-## Linux side: pick your file
+## Linux side
 
-| file | for | command |
-| --- | --- | --- |
-| `slate_<ver>_amd64.deb` | Debian 12+, Ubuntu 22.04+, Mint, Pop | `sudo apt install ./slate_*.deb` — pulls `evdi-dkms`, `ffmpeg` and `adb` |
-| `slate-<ver>-1.x86_64.rpm` | openSUSE Tumbleweed | add Packman and install its ffmpeg first (the OSS one has no VAAPI H.264 encoder), then `sudo zypper install --from packman --allow-vendor-change ffmpeg`, then `sudo zypper install ./slate-*.rpm` — see below |
-| `slate-<ver>-1.x86_64.rpm` | Fedora | enable [RPM Fusion](https://rpmfusion.org/Configuration) first (stock Fedora has no `ffmpeg`), then `sudo dnf install --allowerasing ./slate-*.rpm`, then build the evdi module from [DisplayLink/evdi](https://github.com/DisplayLink/evdi) — it is not packaged for Fedora |
-| `slate-<ver>-PKGBUILD.tar.gz` | Arch, Manjaro, EndeavourOS, CachyOS | `mkdir slate && tar xf slate-*-PKGBUILD.tar.gz -C slate && cd slate && makepkg -si` (run `makepkg` inside the folder with the `PKGBUILD`, not on the archive) — pulls `evdi-dkms` from the AUR |
-| `slate-<ver>-linux-x86_64.tar.gz` | anything else, or Bazzite/Nobara | extract, `./scripts/install.sh` |
+1. Install the packages for your distribution. See
+   [Dependencies by distribution](#dependencies-by-distribution) below.
+2. Set up the system once. This loads the `evdi` and `uinput` modules at boot and
+   creates one EVDI device now. It asks for your password.
 
-Bazzite and Nobara ship the evdi module in the image; the tarball's installer
-is the right choice there (it layers `ffmpeg`/`android-tools` with rpm-ostree
-if they are missing).
+   ```bash
+   make setup-system
+   ```
 
-**Debian or Ubuntu on a kernel newer than the distribution's own** (a mainline
-6.14+ kernel on Debian 13, say): the packaged `evdi-dkms` 1.14.8 predates
-those kernels and fails to build (`'struct drm_driver' has no member named
-'date'`), which used to leave the `slate` package unconfigured as well. Build
-the current module from upstream instead, then let dpkg finish:
+3. Let your login session open `/dev/uinput`. `make setup-system` does not do this, so
+   run these two commands once. Without the rule, the pen and touch devices do not start.
 
-```bash
-sudo apt install dkms git "linux-headers-$(uname -r)"
-git clone --depth 1 --branch v1.15.1 https://github.com/DisplayLink/evdi.git
-cd evdi/module && sudo make install_dkms && sudo modprobe evdi
-sudo dpkg --configure -a          # finishes slate's post-install (udev rule, modprobe.d)
-```
+   ```bash
+   sudo install -Dm644 packaging/60-slate-uinput.rules /etc/udev/rules.d/60-slate-uinput.rules
+   sudo udevadm control --reload && sudo udevadm trigger --name-match=uinput
+   ```
 
-After a package install, enable the daemon for your login session:
+4. Build and install into your home folder.
 
-```bash
-systemctl --user enable --now slate
-```
+   ```bash
+   make install
+   ```
 
-The tarball installer does this for you and also adds a menu entry.
+   If the build stops with `cannot find -levdi`, install the libevdi development
+   package: `evdi-devel` on openSUSE, `libevdi-dev` on Debian and Ubuntu.
 
-Verify the checksums if you like: `sha256sum -c SHA256SUMS` next to the
-downloaded files.
+5. Optional: start Slate with your login session.
+
+   ```bash
+   systemctl --user enable --now slate
+   ```
 
 ## Android side
 
-Install `slate.apk` on the tablet (sideloading has to be allowed for your
-browser or file manager). Then enable **USB debugging**: Settings → About →
-tap *Build number* seven times → Developer options → USB debugging. Accept the
-"Allow USB debugging" prompt from your computer the first time you plug in.
+1. Install the Android SDK and JDK 17 on the computer.
+2. On the tablet, turn on USB debugging: Settings → About → tap *Build number*
+   seven times → Developer options → USB debugging. Plug it in and accept the
+   "Allow USB debugging" prompt the first time.
+3. Build and install the app:
 
-Minimum Android version is **8.1**.
+   ```bash
+   make android-install
+   ```
 
-## Plug in and use
-
-1. Start the daemon (`systemctl --user enable --now slate`, or `slate
-   start` for one session, or the *Start* button in `slate-gui`).
-2. Plug the USB cable in. The daemon forwards the ports over adb and launches
-   the app on the tablet by itself.
-3. The tablet appears as a new monitor in your display settings, sized to the
-   tablet's own panel. Touch and the pen work on it immediately.
-
-That's the whole procedure. `slate doctor` tells you what is missing if
-something is.
-
-## What gets changed on the system
-
-- `/etc/modprobe.d/slate-evdi.conf` with `options evdi initial_device_count=2`
-- `/etc/modules-load.d/slate.conf` loading `evdi` and `uinput`
-- a udev rule opening `/dev/uinput` to the logged-in user
-- a systemd *user* unit (never a system service, never root)
-
-See [SECURITY.md](../SECURITY.md) for the reasoning and for a complete
-uninstall.
+The app needs Android 8.1 or newer.
 
 ## Dependencies by distribution
 
@@ -94,16 +73,57 @@ Verified means checked on that system, not from memory:
 | Fedora | RPM Fusion `ffmpeg`, `--allowerasing` to replace `ffmpeg-free` | `android-tools` | not packaged: build [DisplayLink/evdi](https://github.com/DisplayLink/evdi) | Not verified yet |
 | Arch | `ffmpeg` (extra) | `android-tools` | AUR `evdi-dkms` | Not verified yet |
 | Debian 12+ / Ubuntu 22.04+ | `ffmpeg` | `adb` | `evdi-dkms` (`libevdi1`, `libevdi-dev` for the helper) | Not verified yet |
-| Tarball (`scripts/install.sh`) | installs `ffmpeg` and `adb` with the distribution's package manager | same | same | Installs the OSS `ffmpeg` on openSUSE, which lacks VAAPI: see openSUSE above |
+| `scripts/install.sh` (run from a checkout) | installs `ffmpeg` and `adb` with the distribution's package manager | same | same | Installs the OSS `ffmpeg` on openSUSE, which lacks VAAPI: see openSUSE above |
 
 Notes:
 
 - The openSUSE row is the one that matters most: a Packman `ffmpeg` is needed
-  for Intel or AMD hardware encoding. The tarball installer does not do this
+  for Intel or AMD hardware encoding. `scripts/install.sh` does not do this
   yet, so on openSUSE install Packman's ffmpeg first, as above.
 - Packman's ffmpeg is a vendor change, so zypper needs `--allow-vendor-change`.
   Its dependencies (`libx264`, `libx265`, `libSvtAv1Enc`, `libvvenc`) come with it.
 - Run `slate doctor` after installing: it lists which encoders work on this machine.
+
+If the evdi module from your distribution is too old for your kernel (a mainline
+6.14+ kernel on Debian 13, for example), build the current module from upstream
+and let dpkg finish:
+
+```bash
+sudo apt install dkms git "linux-headers-$(uname -r)"
+git clone --depth 1 --branch v1.15.1 https://github.com/DisplayLink/evdi.git
+cd evdi/module && sudo make install_dkms && sudo modprobe evdi
+```
+
+On openSUSE, libevdi is installed in `/usr/lib64/displaylink`, which the dynamic
+loader does not search by default. Add it once, or the helper cannot find it:
+
+```bash
+echo /usr/lib64/displaylink | sudo tee /etc/ld.so.conf.d/displaylink.conf
+sudo ldconfig
+```
+
+
+## Plug in and use
+
+1. Start the daemon: `systemctl --user enable --now slate`, `slate start` for one
+   session, or the *Start* button in `slate-gui`.
+2. Plug the USB cable in. The daemon forwards the ports over adb and launches the app
+   on the tablet by itself.
+3. The tablet appears as a new monitor in your display settings, sized to the tablet's
+   own panel. Touch and the pen work on it immediately.
+
+`slate doctor` tells you what is missing if something is.
+
+## What gets changed on the system
+
+- `/etc/modprobe.d/slate-evdi.conf` with `options evdi initial_device_count=1` from
+  `make setup-system`. To connect more tablets at once, raise the number to match and
+  reload evdi or reboot; `slate doctor` tells you when the count is too low.
+- `/etc/modules-load.d/slate.conf`, loading `evdi` and `uinput`.
+- `/etc/udev/rules.d/60-slate-uinput.rules`, opening `/dev/uinput` to the logged-in user.
+- A systemd *user* unit when you enable it. Nothing runs as root.
+
+See [SECURITY.md](../SECURITY.md) for the reasoning and for a complete uninstall.
 
 ## Building from source instead
 
