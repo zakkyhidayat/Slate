@@ -46,6 +46,7 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
+#include <QShortcut>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QDateTime>
@@ -568,7 +569,8 @@ private:
     QList<QFrame*> sectionRules_;
     // Groups that only apply when streaming (not in graphics-tablet mode).
     // Footer and toggles.
-    QPushButton* apply_ = nullptr;
+    bool toolsMissing_ = false;       // something Slate needs is not installed
+    bool startAfterApply_ = false;    // the click that applied the settings was a Start
     QLabel* toolWarning_ = nullptr;
     QLabel* logo_ = nullptr;
     QToolButton* github_ = nullptr;
@@ -792,12 +794,11 @@ private:
         QFormLayout* start;
         auto* startBox = section(start);
         startStop_ = new QPushButton;
-        connect(startStop_, &QPushButton::clicked, this, &SettingsWindow::toggleDaemon);
+        connect(startStop_, &QPushButton::clicked, this, &SettingsWindow::onMainButton);
         // Wide enough for the longer label, so the button keeps its size when it switches.
         {
             const QFontMetrics fm(startStop_->font());
-            const int text = std::max({fm.horizontalAdvance("Start streaming"), fm.horizontalAdvance("Stop streaming"),
-                                       fm.horizontalAdvance("Waiting for connection"), fm.horizontalAdvance("Tools missing")});
+            const int text = std::max({fm.horizontalAdvance("Start"), fm.horizontalAdvance("Stop"), fm.horizontalAdvance("Restart")});
             startStop_->setMinimumWidth(text + 48);
         }
         autoLaunch_ = new QCheckBox("Open app on the tablet");
@@ -892,11 +893,9 @@ private:
         toolWarning_->setAlignment(Qt::AlignCenter);
         toolWarning_->setCursor(Qt::WhatsThisCursor);
         actions->addWidget(toolWarning_);
-        apply_ = new QPushButton("Apply");
-        apply_->setIcon(QIcon::fromTheme("dialog-ok-apply"));
-        apply_->setShortcut(QKeySequence::Save);
-        connect(apply_, &QPushButton::clicked, this, &SettingsWindow::apply);
-        actions->addWidget(apply_);
+        // Ctrl+S does what the main button would do when there are changes: apply them and start or restart.
+        auto* save = new QShortcut(QKeySequence::Save, this);
+        connect(save, &QShortcut::activated, this, [this] { if (cfg_ != saved_) onMainButton(); });
         actions->addWidget(startStop_);
         fv->addLayout(actions);
         root->addWidget(footer);
@@ -1133,18 +1132,7 @@ private:
     void updateDirty() {
         refreshTray();
         const bool dirty = cfg_ != saved_;
-        apply_->setEnabled(dirty && !busy_);
-        apply_->setToolTip(dirty ? "Checks the encoder, saves the settings, and restarts streaming if it is running. (Ctrl+S)"
-                                 : "Nothing to apply.");
-        // Say when there are changes to apply, and clear that note once there are none. Other messages win.
-        if (message_) {
-            const QString unsaved = "Unsaved changes. Apply to use them.";
-            if (dirty && !busy_ && (message_->text().isEmpty() || message_->text() == unsaved)) {
-                setMessage(unsaved);
-            } else if (message_->text() == unsaved) {
-                setMessage(QString());
-            }
-        }
+        updateMainButton();
         // Colour depth needs an HEVC encoder; the tooltip says so while it is greyed out.
         const bool hevc = cfg_["encoder"].toString().contains("hevc");
         tenBit_->setEnabled(hevc);
@@ -1190,39 +1178,51 @@ private:
         setupButton_->setVisible(!evdiOk);
         setupDetails_->setVisible(!evdiOk);
 
-        // The button carries the state: tools missing, waiting for a tablet, or the plain action.
-        QString label;
-        QString iconName;
+        toolsMissing_ = !missing.isEmpty();
+        updateMainButton();
+        autostart_->setChecked(status_.autostart);
+        updateDirty();
+    }
+
+    // The one button: Start, Stop, or Restart when there are changes to apply to a running daemon. It is greyed out
+    // while a tool is missing. Several devices can connect at once, so there is no "waiting" state.
+    void updateMainButton() {
+        if (!startStop_) return;
+        const bool dirty = cfg_ != saved_;
+        QString label, iconName, tip;
         if (status_.daemonRunning) {
-            label = status_.tabletConnected ? "Stop streaming" : "Waiting for connection";
-            iconName = "media-playback-stop";
-        } else if (!missing.isEmpty()) {
-            label = "Tools missing";
-            iconName = "dialog-warning";
+            if (dirty) {
+                label = "Restart";
+                iconName = "view-refresh";
+                tip = "Checks the encoder, saves the settings and restarts Slate. Connected devices reconnect. (Ctrl+S)";
+            } else {
+                label = "Stop";
+                iconName = "media-playback-stop";
+                tip = "Stops Slate. Connected devices disconnect.";
+            }
         } else {
-            // Without a tablet there is nothing to stream yet, so the button says it is waiting. Clicking still
-            // starts the daemon, which then waits for the tablet.
-            label = status_.tabletConnected ? "Start streaming" : "Waiting for connection";
+            label = "Start";
             iconName = "media-playback-start";
+            if (toolsMissing_) tip = "Install the missing tools first. Hover the status icon for details.";
+            else if (dirty) tip = "Checks the encoder, saves the settings and starts Slate. Devices connect when plugged in. (Ctrl+S)";
+            else tip = "Starts Slate. Devices connect when plugged in.";
         }
         startStop_->setText(label);
         startStop_->setIcon(QIcon::fromTheme(iconName));
-        // What a click does. The requirements are listed by the icon beside Apply.
-        QString action;
-        if (status_.daemonRunning) {
-            action = "Stops streaming.";
-        } else if (!missing.isEmpty()) {
-            action = "Install the missing tools first. Hover the icon beside Apply for details.";
-        } else if (status_.tabletConnected) {
-            action = "Starts streaming to the connected device.";
-        } else {
-            action = "Starts Slate, which then waits for a tablet or phone.";
-        }
-        startStop_->setToolTip(action);
+        startStop_->setToolTip(tip);
         // Starting needs every tool; stopping is always possible.
-        startStop_->setEnabled(!busy_ && (status_.daemonRunning || missing.isEmpty()));
-        autostart_->setChecked(status_.autostart);
-        updateDirty();
+        startStop_->setEnabled(!busy_ && (status_.daemonRunning || !toolsMissing_));
+    }
+
+    void onMainButton() {
+        if (busy_) return;
+        const bool dirty = cfg_ != saved_;
+        if (dirty) {
+            startAfterApply_ = !status_.daemonRunning;  // Start with changes: save them, then start
+            apply();                                      // Restart with changes: save them, then restart
+            return;
+        }
+        toggleDaemon();
     }
 
     void toggleDaemon() {
@@ -1287,6 +1287,7 @@ private:
     void finishApply(bool ok, const QString& detail) {
         busy_ = false;
         if (!ok) {
+            startAfterApply_ = false;
             setMessage("Encoder check failed — settings were not saved");
             QMessageBox::warning(this, "Encoder unavailable", detail);
             updateDirty();
@@ -1312,9 +1313,15 @@ private:
                 setMessage(startErr.isEmpty() ? "Settings saved — daemon restarted" : startErr);
                 refreshStatus();
             });
+        } else if (startAfterApply_) {
+            QString startErr;
+            startDaemon(&startErr);
+            setMessage(startErr.isEmpty() ? "Settings saved — starting" : startErr);
+            QTimer::singleShot(700, this, &SettingsWindow::refreshStatus);
         } else {
             setMessage("Settings saved");
         }
+        startAfterApply_ = false;
         updateDirty();
     }
 };
