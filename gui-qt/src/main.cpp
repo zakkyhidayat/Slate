@@ -697,9 +697,20 @@ private:
     static QToolButton* infoButton(const QString& text) {
         auto* button = new QToolButton;
         button->setAutoRaise(true);
-        // help-about is the rounded, outlined "i" that KDE uses for information.
-        button->setIcon(QIcon::fromTheme("help-about", QIcon::fromTheme("dialog-information")));
-        if (button->icon().isNull()) button->setText(QStringLiteral("\u24D8"));
+        // The outlined "i" that KDE uses for information. The symbolic version is a plain shape, so it can be
+        // tinted with the button text colour; the filled help-about icon has its own blue circle.
+        QIcon icon = QIcon::fromTheme("help-about-symbolic");
+        if (!icon.isNull()) {
+            QImage mark = icon.pixmap(18, 18).toImage();
+            QPainter tint(&mark);
+            tint.setCompositionMode(QPainter::CompositionMode_SourceIn);
+            tint.fillRect(mark.rect(), QApplication::palette().buttonText().color());
+            tint.end();
+            button->setIcon(QIcon(QPixmap::fromImage(mark)));
+        } else {
+            button->setIcon(QIcon::fromTheme("help-about", QIcon::fromTheme("dialog-information")));
+            if (button->icon().isNull()) button->setText(QStringLiteral("\u24D8"));
+        }
         // The circled i at a readable size, with no frame around it.
         button->setIconSize(QSize(18, 18));
         button->setFixedSize(24, 24);

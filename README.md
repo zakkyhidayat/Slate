@@ -14,17 +14,11 @@ the main target; see [compatibility](docs/compatibility.md) for the rest.
 
 ## Screenshots
 
-![Slate on the tablet: the settings panel over the PC's screen](docs/screenshots/slate-android.png)
+![Slate on a Galaxy Tab S11: the settings panel over the PC's screen](docs/screenshots/mockup-galaxy-tab-s11.png)
 
-*The tablet app: its settings panel (resolution, rotation, sharpness and more) over the PC's screen.*
+![The Slate settings window on a ThinkPad X13 running KDE Plasma](docs/screenshots/mockup-thinkpad-x13.png)
 
-![Slate on a tablet held upright, with the desktop in portrait](docs/screenshots/slate-android-portrait.png)
-
-*The same app with the tablet held upright and rotation on Auto: the virtual display becomes portrait, so the desktop stands upright without stretching.*
-
-![The Slate settings window on Linux](docs/screenshots/slate-linux.png)
-
-*The settings window on KDE Plasma.*
+The device frames are drawn. The screens are real screenshots of the tablet app and the settings window.
 
 ## Requirements
 

@@ -153,7 +153,7 @@ footer p { margin: 0; }
         <p class="note">Free software, GPL-3.0-or-later. A fork of <a href="https://github.com/majmichu1/UScreen">UScreen</a>.</p>
       </div>
       <figure class="shot" style="margin:0">
-        <img src="screenshots/slate-android.png" width="1600" height="1000" alt="The Slate app on a tablet: its settings panel for resolution, rotation and sharpness, over the PC's screen">
+        <img src="screenshots/mockup-galaxy-tab-s11.png" width="1920" height="1280" alt="The Slate app on a Galaxy Tab S11: its settings panel for resolution, rotation and sharpness, over the PC's screen">
       </figure>
     </div>
   </div>
@@ -161,14 +161,14 @@ footer p { margin: 0; }
   <section id="features">
     <div class="wrap">
       <h2>Built around one cable</h2>
-      <p class="sub">Slate keeps the path short: your desktop is encoded on the PC and shown on the device, while touch and pen come back as real input devices.</p>
+      <p class="sub">Your desktop is encoded on the PC and shown on the tablet. Touch and pen come back to Linux as real input devices.</p>
       <div class="grid">
-        <div class="card"><div class="dot">1</div><h3>A real second monitor</h3><p>A virtual display through the EVDI kernel module. It appears in your display settings and you move windows onto it. It is not a mirror.</p></div>
+        <div class="card"><div class="dot">1</div><h3>A real second monitor</h3><p>A virtual display made by the EVDI kernel module. It shows up in your display settings, and you move windows onto it like any other monitor. It works as an extra screen, separate from your main display.</p></div>
         <div class="card"><div class="dot">2</div><h3>Pen like a graphics tablet</h3><p>Pressure, tilt, eraser and stylus buttons reach Linux as a tablet device, so Krita, GIMP and Blender see one.</p></div>
         <div class="card"><div class="dot">3</div><h3>Direct USB, nothing else</h3><p>The link is ADB over USB. Ports listen on loopback only and are guarded by a per-session token. No telemetry.</p></div>
         <div class="card"><div class="dot">4</div><h3>Settings live on the device</h3><p>Resolution, rotation, sharpness, bitrate and frame rate are set in the app, each with a short explanation. Tablets and phones both work.</p></div>
         <div class="card"><div class="dot">5</div><h3>Portrait, landscape or auto</h3><p>The virtual display is built at the right shape, so the desktop stands upright without stretching, and auto follows how you hold it.</p></div>
-        <div class="card"><div class="dot">6</div><h3>KDE decides the layout</h3><p>Slate only switches the screen on. Where it sits and how it scales are yours to set in KDE's display settings, one button away.</p></div>
+        <div class="card"><div class="dot">6</div><h3>KDE decides the layout</h3><p>Slate only switches the screen on. You place it and set its scale in KDE's display settings, which the settings window opens with one button.</p></div>
       </div>
     </div>
   </section>
@@ -176,16 +176,16 @@ footer p { margin: 0; }
   <section>
     <div class="wrap two">
       <div>
-        <h2>Fast enough to draw on</h2>
+        <h2>Low latency for drawing</h2>
         <p class="sub" style="margin-bottom:24px">Hardware encoding through VAAPI or NVENC, with H.264 and HEVC (including 10-bit). The tablet's decoder is most of the delay; the USB hop is a few milliseconds.</p>
         <div class="stat">
           <div><strong>26–28 ms</strong><span>median, encode to display</span></div>
           <div><strong>HEVC</strong><span>VAAPI, 2560 × 1600</span></div>
         </div>
-        <p class="note">One laptop (Intel Iris Xe) and one tablet, measured over USB. That is a data point, not a benchmark.</p>
+        <p class="note">One laptop (Intel Iris Xe) and one tablet, measured over USB: a single data point.</p>
       </div>
       <figure class="shot" style="margin:0">
-        <img src="screenshots/slate-linux.png" width="588" height="582" alt="The Slate settings window on KDE Plasma, with the encoder, colour depth and streaming options">
+        <img src="screenshots/mockup-thinkpad-x13.png" width="1024" height="925" alt="The Slate settings window on a ThinkPad X13 running KDE Plasma, with the encoder, colour depth and behaviour options">
       </figure>
     </div>
   </section>
@@ -223,7 +223,7 @@ make install</code></pre>
         </li>
         <li>
           <h3>Plug in</h3>
-          <p>The daemon forwards the ports, opens the app and the device shows up as a monitor. If something is off, run the doctor.</p>
+          <p>The daemon forwards the ports, opens the app and the device shows up as a monitor. If something is off, run <code>slate doctor</code>.</p>
 <pre><code>slate doctor</code></pre>
         </li>
       </ol>
