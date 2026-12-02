@@ -128,6 +128,15 @@ pub struct FileConfig {
     /// follow the tablet's own orientation. The tablet sets it; the daemon saves the
     /// last choice here. An old "inverted" is read as "landscape".
     pub display_rotation: String,
+    /// On COSMIC, switch the virtual output on and off with `cosmic-randr`. Set
+    /// false to leave it to COSMIC's display settings: on one setup, UScreen's
+    /// upstream issue #57 saw the compositor freeze when this ran.
+    #[serde(default = "default_true")]
+    pub cosmic_auto_enable: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for FileConfig {
@@ -151,6 +160,7 @@ impl Default for FileConfig {
             input_port: 8891,
             auto_launch_app: true,
             display_rotation: "landscape".into(),
+            cosmic_auto_enable: true,
         }
     }
 }

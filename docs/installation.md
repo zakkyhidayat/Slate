@@ -116,8 +116,8 @@ sudo ldconfig
 
 ## What gets changed on the system
 
-- `/etc/modprobe.d/slate-evdi.conf` with `options evdi initial_device_count=1` from
-  `make setup-system`. To connect more tablets at once, raise the number to match and
+- `/etc/modprobe.d/slate-evdi.conf` with `options evdi initial_device_count=1` and a
+  `softdep` that loads the GPU driver before `evdi`, from `make setup-system`. To connect more tablets at once, raise the number to match and
   reload evdi or reboot; `slate doctor` tells you when the count is too low.
 - `/etc/modules-load.d/slate.conf`, loading `evdi` and `uinput`.
 - `/etc/udev/rules.d/60-slate-uinput.rules`, opening `/dev/uinput` to the logged-in user.

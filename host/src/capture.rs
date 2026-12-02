@@ -378,7 +378,12 @@ impl CaptureManager {
             return;
         }
         if crate::cosmic::active() {
-            crate::cosmic::enable_output(&evdi_names).await;
+            // Read at each call, so the setting applies without a restart.
+            if crate::config::FileConfig::load().cosmic_auto_enable {
+                crate::cosmic::enable_output(&evdi_names).await;
+            } else {
+                info!("COSMIC auto-enable is off (cosmic_auto_enable = false): switch the output on in COSMIC's display settings");
+            }
             return;
         }
         // GNOME places and switches on a new monitor by itself.
@@ -469,7 +474,9 @@ impl CaptureManager {
             return;
         }
         if crate::cosmic::active() {
-            crate::cosmic::disable_output(&evdi_names).await;
+            if crate::config::FileConfig::load().cosmic_auto_enable {
+                crate::cosmic::disable_output(&evdi_names).await;
+            }
             return;
         }
         if crate::gnome::active() {

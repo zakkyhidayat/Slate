@@ -47,7 +47,7 @@ install: build edid
 # One-time system setup (needs sudo): pre-create an EVDI device at boot so
 # the daemon never needs root, and load the required modules.
 setup-system:
-	echo "options evdi initial_device_count=1" | sudo tee /etc/modprobe.d/slate-evdi.conf
+	printf "options evdi initial_device_count=1\nsoftdep evdi pre: i915 xe amdgpu radeon nvidia nouveau\n" | sudo tee /etc/modprobe.d/slate-evdi.conf
 	printf "evdi\nuinput\n" | sudo tee /etc/modules-load.d/slate.conf
 	sudo modprobe evdi || true
 	sudo modprobe uinput || true

@@ -27,6 +27,7 @@ window only shows them, with a button for KDE's display settings.
 | `vaapi_device` | `""` | a render node | e.g. `/dev/dri/renderD129`. Empty picks the first node that really encodes a frame. |
 | `auto_launch_app` | `true` | | Start the app on the tablet when it is plugged in. Read at each plug-in, so no restart is needed. |
 | `tray_icon` | `"system"` | `system`, `dark`, `light`, `original`, `none` | The tray icon style. `none` runs without a tray icon; closing the window then quits Slate. Applies at once. |
+| `cosmic_auto_enable` | `true` | | On COSMIC, switch the virtual output on and off with `cosmic-randr`. Set `false` to switch it on yourself in COSMIC's display settings, if the compositor freezes when Slate does it (upstream UScreen issue #57). Read at each plug-in. |
 | `video_port`, `input_port` | `8890`, `8891` | | Loopback ports for video and for input/control. Change them only if something else uses these. |
 
 ## Per-tablet settings
