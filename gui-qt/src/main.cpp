@@ -568,6 +568,7 @@ private:
     // Footer and toggles.
     QPushButton* apply_ = nullptr;
     QLabel* toolWarning_ = nullptr;
+    QLabel* logo_ = nullptr;
 
     static QLabel* hint(const QString& text) {
         auto* l = new QLabel(text);
@@ -864,11 +865,10 @@ private:
         // The program's logo and name on the left, then messages and the unsaved note. On the right: the tool
         // warning (only when something is missing), Apply, then the daemon's Start/Stop.
         auto* actions = new QHBoxLayout;
-        auto* logo = new QLabel;
-        logo->setPixmap(appIcon().pixmap(36, 36));
-        auto* name = new QLabel("<b>Slate</b>");
-        actions->addWidget(logo);
-        actions->addWidget(name);
+        // The logo and the name as one picture, in the version that suits the theme.
+        logo_ = new QLabel;
+        updateLogo();
+        actions->addWidget(logo_);
         actions->addSpacing(8);
         message_->setWordWrap(false);
         actions->addWidget(message_);
@@ -949,6 +949,19 @@ private:
     }
 
     // Shows or hides the tray icon, as the Tray icon choice says.
+    // The logo with its name, in the version that suits the theme (white name on dark themes). The pictures are
+    // 3x the size they are shown at and are scaled to the screen's pixel density.
+    void updateLogo() {
+        if (!logo_) return;
+        const bool dark = palette().window().color().lightness() < 128;
+        const QPixmap source(dark ? ":/icons/slate-logo-dark.png" : ":/icons/slate-logo.png");
+        const qreal ratio = devicePixelRatioF();
+        const int height = 44;  // logical pixels
+        QPixmap pixmap = source.scaledToHeight(qRound(height * ratio), Qt::SmoothTransformation);
+        pixmap.setDevicePixelRatio(ratio);
+        logo_->setPixmap(pixmap);
+    }
+
     void applyTraySettings() {
         const bool show = saved_["tray_icon"].toString() != "none" && QSystemTrayIcon::isSystemTrayAvailable();
         // The picture must be set before the icon is shown, or Qt warns "No Icon set".
@@ -995,6 +1008,7 @@ private:
         QWidget::changeEvent(event);
         if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange) {
             applyThemeColours();
+            updateLogo();
         }
     }
 

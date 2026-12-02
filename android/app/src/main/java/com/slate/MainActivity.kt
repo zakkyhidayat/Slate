@@ -1096,9 +1096,11 @@ fun SlateMain(
             },
             confirmButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // The repository link: a tonal pill with the GitHub mark. Placeholder for now:
-                    // it does nothing until the real address is set.
-                    FilledTonalButton(onClick = {}) {
+                    // The repository link: a tonal pill with the GitHub mark.
+                    FilledTonalButton(onClick = {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/zakkyhidayat/Slate")))
+                    }) {
                         Icon(
                             painterResource(R.drawable.ic_github),
                             contentDescription = "GitHub",
@@ -1134,7 +1136,7 @@ fun SlateMain(
                         Text("Open GitHub", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.clickable {
                                 context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse("https://github.com/zakkyhidayat/slate")))
+                                    android.net.Uri.parse("https://github.com/zakkyhidayat/Slate")))
                                 onDismissThanks()
                             }.semantics { role = Role.Button }.padding(end = 20.dp))
                         Text("Dismiss", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

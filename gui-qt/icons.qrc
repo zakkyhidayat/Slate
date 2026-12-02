@@ -7,5 +7,7 @@
     <file alias="slate-mono-light-64.rgba">../packaging/icons/slate-mono-light-64.rgba</file>
     <file alias="slate-pen-mono-dark-64.rgba">../packaging/icons/slate-pen-mono-dark-64.rgba</file>
     <file alias="slate-pen-mono-light-64.rgba">../packaging/icons/slate-pen-mono-light-64.rgba</file>
+    <file alias="slate-logo.png">logo/slate-logo.png</file>
+    <file alias="slate-logo-dark.png">logo/slate-logo-dark.png</file>
   </qresource>
 </RCC>
