@@ -143,6 +143,8 @@ Compatibility reports are the most useful contribution. See
 
 ## Documentation
 
+Website: https://zakkyhidayat.github.io/Slate/
+
 - [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Compatibility](docs/compatibility.md)
 - [Benchmarks](docs/benchmarks.md) · [FAQ](docs/faq.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
