@@ -26,8 +26,8 @@ plain graphics tablet for the host's own screen.
 install -Dm755 bin/slate          %{buildroot}%{_bindir}/slate
 install -Dm755 bin/slate-gui      %{buildroot}%{_bindir}/slate-gui
 install -Dm755 bin/evdi_helper      %{buildroot}%{_libdir}/slate/evdi_helper
-install -Dm755 bin/libevdi.so.1.15.0 %{buildroot}%{_libdir}/slate/libevdi.so.1.15.0
-ln -sf libevdi.so.1.15.0            %{buildroot}%{_libdir}/slate/libevdi.so.1
+install -Dm755 bin/libevdi.so.1.15.1 %{buildroot}%{_libdir}/slate/libevdi.so.1.15.1
+ln -sf libevdi.so.1.15.1            %{buildroot}%{_libdir}/slate/libevdi.so.1
 install -Dm644 scripts/slate.desktop %{buildroot}%{_datadir}/applications/slate.desktop
 install -Dm644 packaging/icons/slate.svg     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/slate.svg
 install -Dm644 packaging/icons/slate-pen.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/slate-pen.svg
@@ -60,7 +60,7 @@ udevadm trigger --name-match=uinput 2>/dev/null || true
 %{_bindir}/slate-gui
 %{_libdir}/slate/evdi_helper
 %{_libdir}/slate/libevdi.so.1
-%{_libdir}/slate/libevdi.so.1.15.0
+%{_libdir}/slate/libevdi.so.1.15.1
 %{_datadir}/applications/slate.desktop
 %{_datadir}/icons/hicolor/scalable/apps/slate.svg
 %{_datadir}/icons/hicolor/scalable/apps/slate-pen.svg

@@ -1,6 +1,8 @@
 .PHONY: all build build-gui build-helper install clean run android adb edid status stop list dist setup-system publish release-metadata
 
 VERSION = 0.5.0
+# Where the system's libevdi lives (openSUSE: /usr/lib64/displaylink).
+LIBEVDI_DIR ?= /usr/lib64/displaylink
 
 CARGO = cargo
 CC = gcc
@@ -12,7 +14,7 @@ all: build
 
 # Generic -O3 (no -march=native): release binaries must run on any x86-64 CPU
 build-helper:
-	$(CC) -O3 -o host/evdi/evdi_helper host/evdi/evdi_helper.c -levdi -lpthread -Ihost/evdi
+	$(CC) -O3 -o host/evdi/evdi_helper host/evdi/evdi_helper.c -L$(LIBEVDI_DIR) -levdi -lpthread -Ihost/evdi
 	@echo "✓ EVDI helper: host/evdi/evdi_helper"
 
 # The GUI is Qt 6 (gui-qt/), built with CMake. Needs cmake, g++ and Qt 6 Widgets/Network dev files.
@@ -118,7 +120,13 @@ dist-local: build
 	cp target/release/slate gui-qt/build/slate-gui host/evdi/evdi_helper dist/slate-$(VERSION)/bin/
 	cp scripts/install.sh scripts/slate.desktop scripts/slate.service dist/slate-$(VERSION)/scripts/
 	cp packaging/slate-evdi.conf packaging/slate-modules.conf packaging/slate.service packaging/60-slate-uinput.rules dist/slate-$(VERSION)/packaging/
-	mkdir -p dist/slate-$(VERSION)/packaging/icons && cp packaging/icons/slate.svg packaging/icons/slate-pen.svg dist/slate-$(VERSION)/packaging/icons/
+	mkdir -p dist/slate-$(VERSION)/packaging/icons && cp packaging/icons/*.svg dist/slate-$(VERSION)/packaging/icons/
+	# Relink the helper against the bundled libevdi; a $ORIGIN runpath lets it find the
+	# library next to it, so the tarball does not depend on a system path.
+	$(CC) -O3 -o host/evdi/evdi_helper host/evdi/evdi_helper.c -L$(LIBEVDI_DIR) -levdi -lpthread -Ihost/evdi -Wl,-rpath,'$$ORIGIN'
+	cp host/evdi/evdi_helper dist/slate-$(VERSION)/bin/evdi_helper
+	cp -L $(LIBEVDI_DIR)/libevdi.so.1.15.1 dist/slate-$(VERSION)/bin/
+	ln -sf libevdi.so.1.15.1 dist/slate-$(VERSION)/bin/libevdi.so.1
 	cp README.md dist/slate-$(VERSION)/
 	cd android && ./gradlew assembleRelease -q && cp app/build/outputs/apk/release/app-release.apk ../dist/slate-$(VERSION)/slate.apk 2>/dev/null || true
 	tar -C dist -czf dist/slate-$(VERSION)-linux-x86_64.tar.gz slate-$(VERSION)
