@@ -44,7 +44,27 @@ touch. Slate picks the desktop from the environment, in this order:
 | Cinnamon | X11 | X11 session, not Plasma, `xrandr` on PATH | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output`, Cinnamon's own device settings | one report: pen jumps to the PC screen when it enters and leaves |
 | XFCE, MATE, other X11 | X11 | same as Cinnamon | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output` | not tested |
 | Budgie | Wayland or X11 | usually `XDG_CURRENT_DESKTOP=Budgie:GNOME`, so it takes the GNOME path on Wayland, X11 path on X11 | as GNOME or X11 | as above | as above | not tested |
+| Umbriel (Noctalia) | Wayland | not detected | none | by config: enable the Slate output under `[output.<connector>]` | by config: `map_to_output` under `[input.tablet]` and `[input.touch]` | not tested |
 | Sway, niri, other wlroots compositors | Wayland | not detected | none | by hand: place the monitor in your compositor's config | by hand: assign "Slate Pen" and "Slate Touch" to the Slate output | not tested |
+
+Umbriel (the wlroots compositor from noctalia-dev) has no Slate integration, so Slate
+takes the manual path there. Its config is enough to place the output and map the
+pen and touch. Run `umbriel outputs` while Slate is running to get the connector
+name (the EVDI output, usually `DVI-I-1` or similar):
+
+```toml
+# ~/.config/umbriel/config.toml
+[output.DVI-I-1]
+enabled = true
+
+[input.tablet]
+map_to_output = "DVI-I-1"
+
+[input.touch]
+map_to_output = "DVI-I-1"
+```
+
+Not tested. Reports are welcome.
 
 Desktops that are not in the table fall through to the manual row: the stream and the
 virtual display still work, but you place the output and assign the input devices
