@@ -30,8 +30,11 @@ The device frames are drawn. The screens are real screenshots of the tablet app 
 
 ## Install
 
-Slate has no packaged releases yet, so build it on the machine that will run it.
-Install the packages for your distribution first:
+Release 0.5.0 is on the [releases page](https://github.com/zakkyhidayat/Slate/releases):
+a Linux tarball, the Arch PKGBUILD and the Android APK. The release notes say which
+machines the Linux binaries run on.
+
+To build from source instead, install the packages for your distribution first:
 [dependencies by distribution](docs/installation.md#dependencies-by-distribution).
 
 ```bash
