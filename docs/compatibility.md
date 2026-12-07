@@ -28,6 +28,29 @@ unless a row says Slate. Please add yours.
 | Omarchy Quarto (Arch) | Hyprland | Intel UHD (Comet Lake-U), `h264_vaapi` | works with a Galaxy Tab S7+ (1.2.14, PKGBUILD) over USB; S Pen works; capture to FIFO p50 16.5 ms | [issue #56](https://github.com/majmichu1/UScreen/issues/56) |
 | Ultramarine 44 (Fedora 44) | KDE Plasma, Wayland | Intel Iris Xe (Alder Lake), `h264_vaapi` | works with a Galaxy Tab S10 FE (1.2.14, `.rpm`, evdi 1.15.1 built from source) over USB; pen pressure, tilt, hover and button confirmed; encode→display p50 32.9 ms | [issue #59](https://github.com/majmichu1/UScreen/issues/59) |
 
+## What each desktop needs
+
+Every desktop needs the same base: the `evdi` kernel module, `adb`, an ffmpeg with a
+hardware or software H.264 or HEVC encoder, and the uinput udev rule. On top of that,
+each desktop needs the tool that switches the virtual output on and maps the pen and
+touch. Slate picks the desktop from the environment, in this order:
+
+| Desktop | Session | How Slate detects it | Tools it needs | Output on | Pen and touch | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| KDE Plasma 6 | Wayland | default when the other rules do not match | `kscreen-doctor`, `busctl` | `kscreen-doctor` | mapped automatically over KWin D-Bus | tested on several machines (table above) |
+| GNOME | Wayland | `XDG_CURRENT_DESKTOP` contains GNOME, `XDG_SESSION_TYPE=wayland` | `gsettings`, `busctl` | GNOME places the monitor itself | mapped through GNOME's per-device settings | one report (Ubuntu 26.04): touch mapped, pen not tried |
+| Hyprland | Wayland | `HYPRLAND_INSTANCE_SIGNATURE` is set | `hyprctl` | `hyprctl` | pinned by the daemon | one report (Omarchy, Hyprland) works |
+| COSMIC | Wayland | `XDG_CURRENT_DESKTOP` contains COSMIC, `cosmic-randr` on PATH | `cosmic-randr` | `cosmic-randr`; `cosmic_auto_enable = false` turns it off | set by hand | one report of a compositor freeze (#57): set `cosmic_auto_enable = false` if it happens |
+| Cinnamon | X11 | X11 session, not Plasma, `xrandr` on PATH | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output`, Cinnamon's own device settings | one report: pen jumps to the PC screen when it enters and leaves |
+| XFCE, MATE, other X11 | X11 | same as Cinnamon | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output` | not tested |
+| Budgie | Wayland or X11 | usually `XDG_CURRENT_DESKTOP=Budgie:GNOME`, so it takes the GNOME path on Wayland, X11 path on X11 | as GNOME or X11 | as above | as above | not tested |
+| Sway, niri, other wlroots compositors | Wayland | not detected | none | by hand: place the monitor in your compositor's config | by hand: assign "Slate Pen" and "Slate Touch" to the Slate output | not tested |
+
+Desktops that are not in the table fall through to the manual row: the stream and the
+virtual display still work, but you place the output and assign the input devices
+yourself. Reports for any row are welcome; the `slate doctor` output shows which
+path Slate picked.
+
 Requirements that follow from the design:
 
 - **Wayland with KDE Plasma** gets the full experience: the daemon places the
