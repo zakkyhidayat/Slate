@@ -12,6 +12,8 @@ Slate is a fork of [UScreen](https://github.com/majmichu1/UScreen) by majmichu1,
 the MIT license. Slate's own changes are GPL-3.0-or-later. KDE Plasma 6 on Wayland is
 the main target; see [compatibility](docs/compatibility.md) for the rest.
 
+Website: https://zakkyhidayat.github.io/Slate/
+
 ## Screenshots
 
 ![Slate on three devices in extended mode: a Galaxy Tab S11, a Lenovo Legion Y700 in portrait and a Galaxy Z Fold8 unfolded](docs/screenshots/devices-hero.png)
@@ -142,8 +144,6 @@ Compatibility reports are the most useful contribution. See
 [docs/development.md](docs/development.md).
 
 ## Documentation
-
-Website: https://zakkyhidayat.github.io/Slate/
 
 - [Installation](docs/installation.md) · [Configuration](docs/configuration.md) · [Troubleshooting](docs/troubleshooting.md)
 - [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Compatibility](docs/compatibility.md)
