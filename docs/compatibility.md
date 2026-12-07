@@ -1,11 +1,103 @@
 # Compatibility
 
-What Slate has actually been run on. Rows come from the maintainer and from
-[compatibility reports](https://github.com/majmichu1/UScreen/issues?q=label%3Acompatibility),
-which were filed against UScreen. Version numbers in the tables are UScreen releases
-unless a row says Slate. Please add yours.
+What Slate has been run on. Three kinds of entry:
 
-## Host
+- **Tested** by the maintainer on the setup named: Slate 0.5.0 running on real hardware.
+- **Built** in a container and inspected, but not installed or run on that distribution.
+- **Reported** by someone else. Those reports were filed against UScreen, the project Slate forked, so the version numbers there are UScreen releases. They are kept at the bottom under [Archive](#archive-uscreen-reports).
+
+Please add yours: [open an issue](https://github.com/zakkyhidayat/Slate/issues/new) with the output of `slate doctor`.
+
+## Tested on Slate 0.5.0
+
+| host | desktop | encoder | device | result |
+| --- | --- | --- | --- | --- |
+| openSUSE Tumbleweed (ThinkPad X13, Intel) | KDE Plasma 6, Wayland | `hevc_vaapi` | Xiaomi tablet, model 25040RP0AG, 2560×1600 | extended display streams over USB; 26–28 ms median encode→display, see [benchmarks.md](benchmarks.md) |
+| openSUSE Tumbleweed (ThinkPad X13, Intel) | KDE Plasma 6, Wayland | `hevc_vaapi` | Motorola moto g45 5G (phone) | APK installs, starts and streams; decode about 17 ms per frame. Touch, pen and reconnect not yet checked |
+
+The settings window was also run with the GTK platform theme (`QT_QPA_PLATFORMTHEME=gtk3`)
+on the same KDE session: the window opens and lays out as usual.
+
+## Built, not run
+
+Built in the containers from [`containers/`](../containers/) and checked for file
+list, dependencies and glibc version. Not installed on the target distribution yet.
+
+| target | file | built in |
+| --- | --- | --- |
+| Debian 12, Ubuntu (any newer) | `slate_0.5.0_amd64.deb` | Debian 12 container |
+| Fedora, openSUSE | `slate-0.5.0-1.x86_64.rpm` | Debian 12 container, from the portable tarball |
+| Any distribution | `slate-0.5.0-linux-x86_64.tar.gz` | Debian 12 container, glibc 2.34 or newer |
+| Arch | `slate-0.5.0-1-x86_64.pkg.tar.zst` | Arch container; needs `evdi-dkms` from the AUR |
+
+## Desktops
+
+Slate picks the desktop from the environment. The table lists what each path needs
+and whether it has been run. Every path except KDE is **not tested** on Slate yet.
+
+| desktop | session | how Slate detects it | tools it needs | output on | pen and touch | status |
+| --- | --- | --- | --- | --- | --- | --- |
+| KDE Plasma 6 | Wayland | default when the other rules do not match | `kscreen-doctor`, `busctl` | `kscreen-doctor` | mapped automatically over KWin D-Bus | **tested** (above) |
+| GNOME | Wayland | `XDG_CURRENT_DESKTOP` contains GNOME, `XDG_SESSION_TYPE=wayland` | `gsettings`, `busctl` | GNOME places the monitor itself | mapped through GNOME's per-device settings | not tested |
+| Hyprland | Wayland | `HYPRLAND_INSTANCE_SIGNATURE` is set | `hyprctl` | `hyprctl` | pinned by the daemon | not tested |
+| COSMIC | Wayland | `XDG_CURRENT_DESKTOP` contains COSMIC, `cosmic-randr` on PATH | `cosmic-randr` | `cosmic-randr`; `cosmic_auto_enable = false` turns it off | set by hand | not tested |
+| Cinnamon | X11 | X11 session, not Plasma, `xrandr` on PATH | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output`, Cinnamon's device settings | not tested |
+| XFCE, MATE, other X11 | X11 | same as Cinnamon | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output` | not tested |
+| Budgie | Wayland or X11 | usually `XDG_CURRENT_DESKTOP=Budgie:GNOME`, so the GNOME path on Wayland and the X11 path on X11 | as GNOME or X11 | as above | as above | not tested |
+| Umbriel (noctalia-dev) | Wayland | not detected | none | by config under `[output.<connector>]` | by config: `map_to_output` under `[input.tablet]` and `[input.touch]` | not tested |
+| Sway, niri, other wlroots | Wayland | not detected | none | by hand, in the compositor's config | by hand: assign "Slate Pen" and "Slate Touch" to the Slate output | not tested |
+
+Desktops that are not in the table fall through to the manual row: the stream and the
+virtual display still work, and you place the output and assign the input devices
+yourself. `slate doctor` shows which path Slate picked.
+
+Umbriel config, as an example (not tested; check the connector name with `umbriel outputs`
+while Slate runs):
+
+```toml
+# ~/.config/umbriel/config.toml
+[output.DVI-I-1]
+enabled = true
+
+[input.tablet]
+map_to_output = "DVI-I-1"
+
+[input.touch]
+map_to_output = "DVI-I-1"
+```
+
+On X11 the output name comes from `xrandr`, and the mapping is `xinput map-to-output "Slate Pen" DVI-I-1`.
+On GNOME, Settings → Wacom Tablet → Map to Monitor. On KDE, System Settings → Drawing
+Tablet → "Slate Pen" → Output, then Touchscreen for "Slate Touch".
+
+**Every desktop** needs the `evdi` kernel module, `adb`, an ffmpeg with a hardware or
+software H.264 or HEVC encoder, and the uinput udev rule.
+
+- **NVIDIA** uses NVENC; **AMD/Intel** use VAAPI (`h264_vaapi`); anything can
+  fall back to `libx264` on the CPU.
+- The evdi kernel module comes from the image (Bazzite, Nobara), the repositories
+  (Debian, Ubuntu, openSUSE), the AUR (Arch) or source (Fedora).
+
+## Tablets and phones
+
+Any Android 8.1 or newer device with a hardware H.264 decoder should work. The app
+reports its own panel size and the virtual display is generated to match. HEVC is
+optional and only worth enabling where `slate doctor` reports a hardware HEVC decoder.
+
+Tested on Slate: see the first table. Reported on UScreen: see [Archive](#archive-uscreen-reports).
+
+## Not supported
+
+- Windows or macOS hosts.
+- iPads.
+- Android below 8.1.
+
+## Archive: UScreen reports
+
+Filed against UScreen before the fork. Version numbers are UScreen releases. Kept for
+reference; Slate has not been re-tested on these setups.
+
+### Host
 
 | distribution | desktop | GPU / encoder | result | source |
 | --- | --- | --- | --- | --- |
@@ -28,89 +120,9 @@ unless a row says Slate. Please add yours.
 | Omarchy Quarto (Arch) | Hyprland | Intel UHD (Comet Lake-U), `h264_vaapi` | works with a Galaxy Tab S7+ (1.2.14, PKGBUILD) over USB; S Pen works; capture to FIFO p50 16.5 ms | [issue #56](https://github.com/majmichu1/UScreen/issues/56) |
 | Ultramarine 44 (Fedora 44) | KDE Plasma, Wayland | Intel Iris Xe (Alder Lake), `h264_vaapi` | works with a Galaxy Tab S10 FE (1.2.14, `.rpm`, evdi 1.15.1 built from source) over USB; pen pressure, tilt, hover and button confirmed; encode→display p50 32.9 ms | [issue #59](https://github.com/majmichu1/UScreen/issues/59) |
 
-## What each desktop needs
 
-Every desktop needs the same base: the `evdi` kernel module, `adb`, an ffmpeg with a
-hardware or software H.264 or HEVC encoder, and the uinput udev rule. On top of that,
-each desktop needs the tool that switches the virtual output on and maps the pen and
-touch. Slate picks the desktop from the environment, in this order:
 
-| Desktop | Session | How Slate detects it | Tools it needs | Output on | Pen and touch | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| KDE Plasma 6 | Wayland | default when the other rules do not match | `kscreen-doctor`, `busctl` | `kscreen-doctor` | mapped automatically over KWin D-Bus | tested on several machines (table above) |
-| GNOME | Wayland | `XDG_CURRENT_DESKTOP` contains GNOME, `XDG_SESSION_TYPE=wayland` | `gsettings`, `busctl` | GNOME places the monitor itself | mapped through GNOME's per-device settings | one report (Ubuntu 26.04): touch mapped, pen not tried |
-| Hyprland | Wayland | `HYPRLAND_INSTANCE_SIGNATURE` is set | `hyprctl` | `hyprctl` | pinned by the daemon | one report (Omarchy, Hyprland) works |
-| COSMIC | Wayland | `XDG_CURRENT_DESKTOP` contains COSMIC, `cosmic-randr` on PATH | `cosmic-randr` | `cosmic-randr`; `cosmic_auto_enable = false` turns it off | set by hand | one report of a compositor freeze (#57): set `cosmic_auto_enable = false` if it happens |
-| Cinnamon | X11 | X11 session, not Plasma, `xrandr` on PATH | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output`, Cinnamon's own device settings | one report: pen jumps to the PC screen when it enters and leaves |
-| XFCE, MATE, other X11 | X11 | same as Cinnamon | `xrandr`, `xinput` | `xrandr` | `xinput map-to-output` | not tested |
-| Budgie | Wayland or X11 | usually `XDG_CURRENT_DESKTOP=Budgie:GNOME`, so it takes the GNOME path on Wayland, X11 path on X11 | as GNOME or X11 | as above | as above | not tested |
-| Umbriel (Noctalia) | Wayland | not detected | none | by config: enable the Slate output under `[output.<connector>]` | by config: `map_to_output` under `[input.tablet]` and `[input.touch]` | not tested |
-| Sway, niri, other wlroots compositors | Wayland | not detected | none | by hand: place the monitor in your compositor's config | by hand: assign "Slate Pen" and "Slate Touch" to the Slate output | not tested |
-
-Umbriel (the wlroots compositor from noctalia-dev) has no Slate integration, so Slate
-takes the manual path there. Its config is enough to place the output and map the
-pen and touch. Run `umbriel outputs` while Slate is running to get the connector
-name (the EVDI output, usually `DVI-I-1` or similar):
-
-```toml
-# ~/.config/umbriel/config.toml
-[output.DVI-I-1]
-enabled = true
-
-[input.tablet]
-map_to_output = "DVI-I-1"
-
-[input.touch]
-map_to_output = "DVI-I-1"
-```
-
-Not tested. Reports are welcome.
-
-Desktops that are not in the table fall through to the manual row: the stream and the
-virtual display still work, but you place the output and assign the input devices
-yourself. Reports for any row are welcome; the `slate doctor` output shows which
-path Slate picked.
-
-Requirements that follow from the design:
-
-- **Wayland with KDE Plasma** gets the full experience: the daemon places the
-  virtual output and maps the pen and touch onto it through KWin's D-Bus
-  interfaces, and suppresses the on-screen keyboard.
-- **Hyprland** (since 1.2.7): the daemon switches the virtual output on with
-  `hyprctl` when Hyprland leaves it off, and pins the pen and touch to it. A
-  monitor rule of your own for the output takes precedence. Written against
-  Hyprland's documented `hyprctl` interface and not yet confirmed on real
-  hardware: reports welcome in
-  [#19](https://github.com/majmichu1/UScreen/issues/19).
-- **COSMIC** (from 1.2.8): the daemon switches the virtual output on with
-  `cosmic-randr`. Not yet confirmed on real hardware, see
-  [#26](https://github.com/majmichu1/UScreen/issues/26). Pen and touch
-  mapping is manual there. One report (CachyOS, NVIDIA, 1.2.14,
-  [#57](https://github.com/majmichu1/UScreen/issues/57)) has the whole
-  compositor freeze as soon as the virtual output is enabled; graphics-tablet
-  mode (`pen_only = true`) works.
-- **GNOME on Wayland** and **X11 sessions other than Plasma** (Cinnamon, XFCE,
-  MATE, GNOME on Xorg; from 1.2.8): the daemon maps pen and touch itself, with
-  GNOME's per-device settings and with `xinput map-to-output`, and on X11 it
-  switches the output on with `xrandr` (the `xinput` package is needed).
-  Neither is confirmed on real hardware yet, reports welcome in
-  [#4](https://github.com/majmichu1/UScreen/issues/4).
-- **Other desktops** (Sway, COSMIC, other wlroots compositors): the virtual display and the stream
-  work wherever EVDI does, but output placement and input mapping are not
-  automated: assign the "Slate Pen"/"Slate Touch" devices to the Slate
-  output in your desktop's settings. Reports welcome.
-- **Mapping the pen by hand**, where the daemon cannot: KDE, System Settings →
-  Drawing Tablet → "Slate Pen" → Output, then Touchscreen for "Slate
-  Touch". GNOME, Settings → Wacom Tablet → Map to Monitor. On X11,
-  `xinput map-to-output "Slate Pen" DVI-I-1` (and the same for
-  "Slate Touch"), with the output name from `xrandr`.
-- **NVIDIA** uses NVENC; **AMD/Intel** use VAAPI (`h264_vaapi`); anything can
-  fall back to `libx264` on the CPU.
-- The evdi kernel module must be available: in the image (Bazzite, Nobara),
-  from the repositories (Debian, Ubuntu, openSUSE), from the AUR (Arch) or
-  built from source (Fedora).
-
-## Tablet
+### Tablet
 
 | device | Android | stylus | result | source |
 | --- | --- | --- | --- | --- |
@@ -129,8 +141,3 @@ reports its own panel size and the virtual display is generated to match.
 HEVC is optional and only worth enabling where `slate doctor` reports a
 hardware HEVC decoder.
 
-## Not supported
-
-- Windows or macOS hosts.
-- iPads.
-- Android below 8.1.
