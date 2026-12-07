@@ -15,6 +15,7 @@ supported in code but not tested on real hardware, except where
 [compatibility](docs/compatibility.md) says otherwise.
 
 Website: https://zakkyhidayat.github.io/Slate/
+Support the project: https://ko-fi.com/zakkyhidayat
 
 ## Screenshots
 
