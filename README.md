@@ -10,7 +10,9 @@ data stay on the cable.
 
 Slate is a fork of [UScreen](https://github.com/majmichu1/UScreen) by majmichu1, under
 the MIT license. Slate's own changes are GPL-3.0-or-later. KDE Plasma 6 on Wayland is
-the main target; see [compatibility](docs/compatibility.md) for the rest.
+the main target. GNOME, Cinnamon, Hyprland, COSMIC, Umbriel and other desktops are
+supported in code but not tested on real hardware, except where
+[compatibility](docs/compatibility.md) says otherwise.
 
 Website: https://zakkyhidayat.github.io/Slate/
 
@@ -24,7 +26,7 @@ The device frames are drawn. The screens are real screenshots of the tablet app 
 
 ## Requirements
 
-- Linux with KDE Plasma 6 on Wayland (recommended)
+- Linux with KDE Plasma 6 on Wayland (recommended; other desktops are untested, see [compatibility](docs/compatibility.md))
 - An Android 8.1 or newer tablet or phone, with USB debugging turned on
 - A USB cable that carries data
 - ffmpeg with a hardware H.264 or HEVC encoder (VAAPI or NVENC), or the OpenH264 fallback
