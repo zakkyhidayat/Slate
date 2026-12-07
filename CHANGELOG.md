@@ -3,7 +3,7 @@
 Full notes for each version are on the
 [releases page](https://github.com/zakkyhidayat/slate/releases).
 
-## Unreleased — Wi-Fi and update check removed
+## 0.5.0 — 2026-12-07 — Wi-Fi and update check removed
 
 Slate now drives tablets over the USB cable only, and makes no outbound
 requests of its own.
