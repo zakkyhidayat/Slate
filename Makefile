@@ -104,15 +104,8 @@ release-metadata:
 	./scripts/update-release-metadata.sh $(VERSION) $(or $(DATE),$(shell date +%F))
 
 dist:
-	@# Portable binaries (built against Debian 12 glibc) when the build
-	@# container exists; otherwise a local build, which only runs on
-	@# distributions at least as new as this machine.
-	@if distrobox list 2>/dev/null | grep -q ' slate-build '; then \
-		./scripts/build-release.sh && ./packaging/build-packages.sh; \
-	else \
-		echo "!! no slate-build container: building locally (NOT portable — see scripts/build-release.sh)"; \
-		$(MAKE) dist-local; \
-	fi
+	./scripts/build-release.sh
+
 
 dist-local: build
 	rm -rf dist/slate-$(VERSION)

@@ -31,7 +31,6 @@ grep -q "^## $VERSION — $RELEASE_DATE" CHANGELOG.md \
 [ -z "$(git status --porcelain)" ] || { echo "!! uncommitted changes — commit first"; exit 1; }
 
 ./scripts/build-release.sh
-./packaging/build-packages.sh
 
 # The complete set. Add here when a release gains a file; the check below
 # keeps every future release honest about it.

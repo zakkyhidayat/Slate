@@ -108,7 +108,7 @@ Encodes through libavcodec in-process instead of an `ffmpeg` child: same
 latency, about one CPU core less, and keyframes on demand. Needs the ffmpeg
 development headers (`ffmpeg-devel` from RPM Fusion on Fedora,
 `libavcodec-dev libavformat-dev libavutil-dev libswscale-dev` on Debian). On
-atomic distributions build inside a container (`distrobox`); the binary links
+atomic distributions build inside a container (`podman`); the binary links
 against the host's ffmpeg at runtime. `ten_bit` is not available on this path.
 
 ## Release APK
@@ -126,20 +126,23 @@ every future release or users cannot update in place.
 
 ## Releasing (maintainers)
 
-Binaries are built in a Debian 12 container so they run on any current glibc:
+Release files are built with podman (or docker) so they run on any current distro.
+Linux files come from a Debian 12 container (glibc 2.36); the APK is built on the
+host, where the signing key is.
 
 ```bash
-distrobox create --image debian:12 --name slate-build
-# inside: build-essential pkg-config libdrm-dev git dpkg-dev fakeroot rpm curl,
-#         the X11/Wayland dev packages for the GUI, and rustup
-
-GH_TOKEN=... make publish NOTES=release-notes.md
+sudo zypper install podman          # or: sudo apt install podman
+scripts/build-release.sh            # tarball, .deb, .rpm, PKGBUILD archive, APK
+scripts/build-release.sh --arch     # also the Arch package (.pkg.tar.zst)
 ```
 
-`make publish` runs `scripts/build-release.sh` and `packaging/build-packages.sh`,
-refuses to continue unless all five release files exist, creates the GitHub
-release for the already-pushed tag (titled *Slate X.Y.Z — USB second monitor
-for Linux with S Pen support*) and uploads everything plus `SHA256SUMS`.
+Containers are defined in `containers/`; the steps they run are in
+`scripts/in-container/`. Output goes to `dist/`.
+
+`make publish` runs `scripts/build-release.sh`, refuses to continue unless all five
+release files exist, creates the GitHub release for the already-pushed tag (titled
+*Slate X.Y.Z — USB second monitor for Linux with S Pen support*) and uploads
+everything plus `SHA256SUMS`. Set `GH_TOKEN=... make publish NOTES=release-notes.md`.
 
 Before that, for a new version:
 
