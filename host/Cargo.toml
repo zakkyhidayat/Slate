@@ -1,6 +1,6 @@
 [package]
 name = "slate"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2021"
 description = "Low-latency USB display server - turns your Android tablet into a second monitor"
 

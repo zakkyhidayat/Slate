@@ -234,7 +234,16 @@ pub enum InputEvent {
     /// Must be the first message on the socket. Proves the client is the
     /// tablet this daemon launched, not some other process on the loopback.
     #[serde(rename = "auth")]
-    Auth { token: String },
+    Auth {
+        token: String,
+        /// The tablet's "Leave cursor where pen lifts" switch. Optional: an
+        /// older app does not send it, and the desktop's own setting applies.
+        #[serde(default)]
+        leave_cursor: Option<bool>,
+    },
+    /// The tablet's "Leave cursor where pen lifts" switch changed while connected.
+    #[serde(rename = "leave_cursor")]
+    LeaveCursor { on: bool },
     /// The tablet has this frame on screen. Closes the latency measurement
     /// loop — the host timed the frame out, so the round trip needs no clock
     /// agreement between the two devices.
@@ -796,6 +805,9 @@ struct InjectDevices {
     /// somewhere else entirely, further left and lower the larger the rest
     /// of the desktop was (#18). Converting here puts it where the pen was.
     pointer_area: Option<(f64, f64, f64, f64)>,
+    /// Whether a pen leaving proximity parks the plain pointer at its last
+    /// position. Off: the mouse stays where it was. Set by the tablet's switch.
+    park_pointer: bool,
     /// Bitmask of MT slots that currently have an active tracking ID
     /// (DOWN received, no matching UP yet). Bit N → slot N, up to slot 15.
     active_slots: u16,
@@ -1333,12 +1345,12 @@ impl InputServer {
         //
         // Device creation sleeps to let udev settle, so it runs off the async
         // runtime rather than blocking a worker thread.
-        let mut ident = DeviceIdentity::for_instance(self.config.instance);
-        if !self.config.pointer_handoff {
-            ident.device_count = 2;
-        }
+        // The pointer device always exists, so the tablet's switch can change
+        // its use at any time without recreating devices (which KDE would
+        // configure again). The switch decides whether a pen lift parks it.
+        let ident = DeviceIdentity::for_instance(self.config.instance);
         let ident_bg = ident.clone();
-        let pointer_handoff = self.config.pointer_handoff;
+        let park_default = self.config.pointer_handoff;
         let devices = tokio::task::spawn_blocking(move || {
             let touch = match UInputDevice::new_touch(&ident_bg.touch, ident_bg.product_touch) {
                 Ok(dev) => Some(dev),
@@ -1354,10 +1366,7 @@ impl InputServer {
                     None
                 }
             };
-            let pointer = if !pointer_handoff {
-                info!("pointer_handoff is off — the pen will not move the desktop cursor");
-                None
-            } else {
+            let pointer = {
                 match UInputDevice::new_pointer(&ident_bg.pointer, ident_bg.product_pointer) {
                     Ok(dev) => Some(dev),
                     Err(e) => {
@@ -1381,6 +1390,7 @@ impl InputServer {
                 pen_proximity: false,
                 pen_button: false,
                 pointer_area: None,
+                park_pointer: park_default,
             }
         })
         .await
@@ -1399,6 +1409,7 @@ impl InputServer {
             pen_proximity: false,
             pen_button: false,
             pointer_area: None,
+            park_pointer: false,
         });
         let uinput = Arc::new(std::sync::Mutex::new(devices));
 
@@ -1532,13 +1543,17 @@ async fn handle_connection(
     let mut last_sent = current_settings(&settings_tx);
 
     // Authenticate before anything else happens: no greeting, no events.
+    let mut tablet_leave_cursor: Option<bool> = None;
     if let Some(expected) = config.token.as_deref() {
         let first = tokio::time::timeout(std::time::Duration::from_secs(3), ws_receiver.next()).await;
         let ok = match first {
-            Ok(Some(Ok(Message::Text(text)))) => matches!(
-                serde_json::from_str::<InputEvent>(&text),
-                Ok(InputEvent::Auth { token }) if crate::runtime::token_matches(expected, &token)
-            ),
+            Ok(Some(Ok(Message::Text(text)))) => match serde_json::from_str::<InputEvent>(&text) {
+                Ok(InputEvent::Auth { token, leave_cursor }) if crate::runtime::token_matches(expected, &token) => {
+                    tablet_leave_cursor = leave_cursor;
+                    true
+                }
+                _ => false,
+            },
             _ => false,
         };
         if !ok {
@@ -1557,6 +1572,10 @@ async fn handle_connection(
             let _ = ws_sender.send(Message::Close(None)).await;
             return Ok(());
         }
+    }
+
+    if let Some(on) = tablet_leave_cursor {
+        set_park_pointer(&uinput, on);
     }
 
     let resp = InputResponse {
@@ -1722,6 +1741,16 @@ fn note_pen_action(action: u8) {
     }
 }
 
+/// Set whether a pen leaving proximity parks the plain pointer, logging changes.
+fn set_park_pointer(uinput: &Arc<std::sync::Mutex<InjectDevices>>, on: bool) {
+    if let Ok(mut guard) = uinput.lock() {
+        if guard.park_pointer != on {
+            info!("Leave cursor where pen lifts: {}", if on { "on" } else { "off" });
+        }
+        guard.park_pointer = on;
+    }
+}
+
 fn handle_event(
     event: InputEvent,
     uinput: &Arc<std::sync::Mutex<InjectDevices>>,
@@ -1819,7 +1848,7 @@ fn handle_event(
                             }
                             None => (px, py),
                         };
-                        if let Some(ref mut dev) = guard.pointer {
+                        if let (true, Some(ref mut dev)) = (guard.park_pointer, guard.pointer.as_mut()) {
                             let _ = dev.emit(EV_ABS, ABS_X, px.clamp(0, COORD_MAX));
                             let _ = dev.emit(EV_ABS, ABS_Y, py.clamp(0, COORD_MAX));
                             let _ = dev.syn();
@@ -1958,6 +1987,8 @@ fn handle_event(
 
         // Already consumed by handle_connection; a second one is harmless.
         InputEvent::Auth { .. } => {}
+
+        InputEvent::LeaveCursor { on } => set_park_pointer(uinput, on),
 
         InputEvent::Rel { dx, dy } => {
             if let Ok(mut guard) = uinput.lock() {
@@ -2167,5 +2198,21 @@ mod tests {
         let f = frames(&path);
         let _ = std::fs::remove_file(&path);
         assert_eq!(f.last().unwrap(), &vec![(EV_KEY, BTN_TOOL_RUBBER, 0)]);
+    }
+}
+
+#[cfg(test)]
+mod leave_cursor_tests {
+    use super::InputEvent;
+
+    #[test]
+    fn tablet_setting_arrives_in_auth_and_on_switch() {
+        let auth: InputEvent = serde_json::from_str(r#"{"type":"auth","token":"t","leave_cursor":false}"#).unwrap();
+        assert!(matches!(auth, InputEvent::Auth { leave_cursor: Some(false), .. }));
+        // An older app sends no setting: the desktop's own value applies.
+        let old: InputEvent = serde_json::from_str(r#"{"type":"auth","token":"t"}"#).unwrap();
+        assert!(matches!(old, InputEvent::Auth { leave_cursor: None, .. }));
+        let sw: InputEvent = serde_json::from_str(r#"{"type":"leave_cursor","on":true}"#).unwrap();
+        assert!(matches!(sw, InputEvent::LeaveCursor { on: true }));
     }
 }

@@ -3,6 +3,14 @@
 Full notes for each version are on the
 [releases page](https://github.com/zakkyhidayat/slate/releases).
 
+## 0.5.2 — 2026-12-09 — Leave cursor where pen lifts moves to the tablet
+
+- "Leave cursor where pen lifts" moved from the PC settings window into the Android app.
+  The tablet sends the setting when it connects and whenever it changes, so the PC does
+  not recreate its input devices. The PC checkbox is gone. `pointer_handoff` in
+  `config.toml` is only the fallback for a tablet that does not send the setting.
+- The pointer device is always created. KDE is not asked to configure a new device each time the setting changes.
+
 ## 0.5.1 — 2026-12-09 — Open app when plugged in moves to the tablet
 
 - "Open app when plugged in" moved from the PC settings window into the Android app.

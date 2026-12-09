@@ -626,7 +626,6 @@ private:
     // Step 6: start and behaviour.
     QPushButton* startStop_ = nullptr;
     QCheckBox* autostart_ = nullptr;
-    QCheckBox* pointer_ = nullptr;
     // Appearance.
     QComboBox* trayStyle_ = nullptr;
     QSystemTrayIcon* trayIcon_ = nullptr;
@@ -861,17 +860,11 @@ private:
             const int text = std::max({fm.horizontalAdvance("Start"), fm.horizontalAdvance("Stop"), fm.horizontalAdvance("Restart")});
             startStop_->setMinimumWidth(text + 48);
         }
-        pointer_ = new QCheckBox("Leave cursor where pen lifts");
         autostart_ = new QCheckBox("Start when I log in");
-        connect(pointer_, &QCheckBox::toggled, this, [this](bool on) { cfg_["pointer_handoff"] = on; updateDirty(); });
         connect(autostart_, &QCheckBox::clicked, this, &SettingsWindow::setAutostart);
         auto* behaviour = new QWidget;
         auto* bv = new QVBoxLayout(behaviour);
         bv->setContentsMargins(0, 0, 0, 0);
-        bv->addWidget(row(pointer_, infoButton(
-            "On: an ordinary mouse cursor stays where the pen was lifted.\n"
-            "Off: the pen and touch only drive the device's screen, and the mouse stays where it was.\n\n"
-            "Needs a restart.")));
         bv->addWidget(row(autostart_, infoButton(
             "Slate starts when you log in, so plugging in a device is enough.")));
         start->addRow(fieldLabel("Behaviour:"), behaviour);
@@ -1147,7 +1140,7 @@ private:
             }
         };
         const QSignalBlocker e(encoder_),
-            t(tenBit_), po(pointer_), tr(trayStyle_);
+            t(tenBit_), tr(trayStyle_);
 
 
 
@@ -1155,7 +1148,6 @@ private:
         set(encoder_, cfg_["encoder"]);
         tenBit_->setChecked(cfg_["ten_bit"].toBool());
 
-        pointer_->setChecked(cfg_["pointer_handoff"].toBool());
         set(trayStyle_, cfg_["tray_icon"]);
 
     }

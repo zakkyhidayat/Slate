@@ -289,6 +289,7 @@ class MainActivity : FragmentActivity() {
         videoReceiver = VideoReceiver()
         touchCapture = TouchCapture().also {
             it.setTouchEnabled(prefs.touchEnabled)
+            it.setLeaveCursor(prefs.leaveCursorWherePenLifts)
             // Applied once the host says which mode it is in (onModeKnown).
             it.setTouchpadMode(false)
             it.setTouchpadSpeed(prefs.touchpadSpeed)
@@ -805,6 +806,7 @@ fun SlateMain(
     var penOn by remember { mutableStateOf(prefs?.penOn ?: true) }
     var touchOn by remember { mutableStateOf(prefs?.touchEnabled ?: true) }
     var openOnPlug by remember { mutableStateOf(prefs?.openWhenPluggedIn ?: true) }
+    var leaveCursor by remember { mutableStateOf(prefs?.leaveCursorWherePenLifts ?: true) }
     LaunchedEffect(penOnly) {
         screenOn = !penOnly
         if (!screenOn) touchOn = false
@@ -1022,6 +1024,12 @@ fun SlateMain(
                 onOpenOnPlugChange = { on ->
                     openOnPlug = on
                     prefs?.openWhenPluggedIn = on
+                },
+                leaveCursor = leaveCursor,
+                onLeaveCursorChange = { on ->
+                    leaveCursor = on
+                    prefs?.leaveCursorWherePenLifts = on
+                    touchCapture?.setLeaveCursor(on)
                 },
                 showStats = showStats,
                 onShowStatsChange = {
@@ -1374,6 +1382,8 @@ private fun SettingsPanel(
     onTouchChange: (Boolean) -> Unit,
     openOnPlug: Boolean,
     onOpenOnPlugChange: (Boolean) -> Unit,
+    leaveCursor: Boolean,
+    onLeaveCursorChange: (Boolean) -> Unit,
     showStats: Boolean,
     onShowStatsChange: (Boolean) -> Unit,
     touchpadSpeed: Int,
@@ -1456,14 +1466,23 @@ private fun SettingsPanel(
                 )
             }
 
-            // Whether the PC opens this app when the tablet is plugged in. The PC reads it before the app runs.
-            SettingsSwitchCard(
-                shape = groupShape(0, 1),
-                headline = "Open app when plugged in",
-                supporting = "Open this app as soon as the PC sees the tablet.",
-                checked = openOnPlug,
-                onCheckedChange = onOpenOnPlugChange,
-            )
+            // Two switches as one group, spaced like the three above. Open app: the PC reads it before the app runs.
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                SettingsSwitchCard(
+                    shape = groupShape(0, 2),
+                    headline = "Open app when plugged in",
+                    supporting = "Open this app as soon as the PC sees the tablet.",
+                    checked = openOnPlug,
+                    onCheckedChange = onOpenOnPlugChange,
+                )
+                SettingsSwitchCard(
+                    shape = groupShape(1, 2),
+                    headline = "Leave cursor where pen lifts",
+                    supporting = "On: the mouse cursor stays where the pen was lifted. Off: the mouse stays where it was.",
+                    checked = leaveCursor,
+                    onCheckedChange = onLeaveCursorChange,
+                )
+            }
 
             // What the PC sends: resolution, rotation, sharpness and stream detail. The host applies them as they change.
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

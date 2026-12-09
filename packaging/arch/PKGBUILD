@@ -1,6 +1,6 @@
 # Maintainer: Zakky Hidayat <93268831+zakkyhidayat@users.noreply.github.com>
 pkgname=slate
-pkgver=0.5.1
+pkgver=0.5.2
 pkgrel=1
 pkgdesc="Use an Android tablet as a USB second display and graphics tablet (KDE Wayland)"
 arch=('x86_64')

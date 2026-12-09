@@ -66,6 +66,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("touch_enabled", true)
         set(v) = sp.edit().putBoolean("touch_enabled", v).apply()
 
+    /** Pen lift leaves the mouse cursor where the pen was lifted. The PC applies it. */
+    var leaveCursorWherePenLifts: Boolean
+        get() = sp.getBoolean("leave_cursor_where_pen_lifts", true)
+        set(v) = sp.edit().putBoolean("leave_cursor_where_pen_lifts", v).apply()
+
     /** Open this app on the tablet when the PC sees it. The PC reads it through [SettingsProvider]. */
     var openWhenPluggedIn: Boolean
         get() = sp.getBoolean("open_when_plugged_in", true)

@@ -115,8 +115,10 @@ pub struct FileConfig {
     /// desktop cursor there instead. The price is that the shared cursor now
     /// sits on the tablet's screen and has to be brought back with the mouse,
     /// and on mixed-scale layouts KWin places an absolute pointer slightly
-    /// off (#18). `false` creates no such device: the pen and touch drive
-    /// the tablet's screen, the mouse stays wherever it was.
+    /// off (#18). `false`: the pen and touch drive the tablet's screen, the
+    /// mouse stays wherever it was. The tablet's own "Leave cursor where pen
+    /// lifts" switch decides this, sent at each connection; this value is only
+    /// the fallback for a tablet that does not send it.
     pub pointer_handoff: bool,
     /// Match the virtual display to whatever resolution the tablet reports
     pub auto_resolution: bool,

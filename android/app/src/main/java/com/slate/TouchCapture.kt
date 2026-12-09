@@ -115,6 +115,7 @@ class TouchCapture {
                     webSocket.send(JSONObject().apply {
                         put("type", "auth")
                         put("token", t)
+                        put("leave_cursor", leaveCursor)
                     }.toString())
                 } ?: Log.w(TAG, "No session token yet — the host will send one")
                 if (nativeWidth > 0 && nativeHeight > 0) {
@@ -786,6 +787,10 @@ class TouchCapture {
     @Volatile var touchEnabled = true
         private set
 
+    /** Pen lift leaves the mouse cursor where it was lifted. Sent with the auth and on each change. */
+    @Volatile var leaveCursor = true
+        private set
+
     /** The pen is only sent while this is on: Pen display and Graphics tablet. */
     @Volatile var penEnabled = true
         private set
@@ -800,6 +805,16 @@ class TouchCapture {
     fun setTouchEnabled(on: Boolean) {
         touchEnabled = on
         if (!on) liftTouches()
+    }
+
+    fun setLeaveCursor(on: Boolean) {
+        leaveCursor = on
+        if (isConnected) {
+            webSocket?.send(JSONObject().apply {
+                put("type", "leave_cursor")
+                put("on", on)
+            }.toString())
+        }
     }
 
     // Lint only knows the public tool types; PALM is hidden but real.
