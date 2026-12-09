@@ -24,8 +24,8 @@ android {
         applicationId = "com.slate"
         minSdk = 27
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.5.0"
+        versionCode = 26
+        versionName = "0.5.1"
     }
 
     if (keystoreProps.isNotEmpty()) {

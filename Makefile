@@ -1,6 +1,6 @@
 .PHONY: all build build-gui build-helper install clean run android adb edid status stop list dist setup-system publish release-metadata
 
-VERSION = 0.5.0
+VERSION = 0.5.1
 # Where the system's libevdi lives (openSUSE: /usr/lib64/displaylink).
 LIBEVDI_DIR ?= /usr/lib64/displaylink
 

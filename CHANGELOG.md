@@ -3,7 +3,7 @@
 Full notes for each version are on the
 [releases page](https://github.com/zakkyhidayat/slate/releases).
 
-## Unreleased
+## 0.5.1 — 2026-12-09 — Open app when plugged in moves to the tablet
 
 - "Open app when plugged in" moved from the PC settings window into the Android app.
   The PC reads the tablet's setting through a read-only settings provider

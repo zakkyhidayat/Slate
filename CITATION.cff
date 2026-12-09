@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/zakkyhidayat/slate"
 url: "https://github.com/zakkyhidayat/slate"
 license: GPL-3.0-or-later
-version: "0.5.0"
-date-released: "2026-12-07"
+version: "0.5.1"
+date-released: "2026-12-09"
 keywords:
   - linux
   - android
