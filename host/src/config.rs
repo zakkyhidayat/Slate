@@ -122,7 +122,9 @@ pub struct FileConfig {
     pub auto_resolution: bool,
     pub video_port: u16,
     pub input_port: u16,
-    /// Launch the Slate app on the tablet automatically when it's plugged in
+    /// Fallback for opening the app at plug-in when the tablet does not answer its
+    /// settings provider (an older app, or none installed). The tablet's own
+    /// "Open app when plugged in" switch decides normally.
     pub auto_launch_app: bool,
     /// Virtual display rotation: "landscape" (default), "portrait", or "auto" to
     /// follow the tablet's own orientation. The tablet sets it; the daemon saves the

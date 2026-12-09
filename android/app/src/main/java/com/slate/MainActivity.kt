@@ -804,6 +804,7 @@ fun SlateMain(
     var screenOn by remember { mutableStateOf(prefs?.screenOn ?: true) }
     var penOn by remember { mutableStateOf(prefs?.penOn ?: true) }
     var touchOn by remember { mutableStateOf(prefs?.touchEnabled ?: true) }
+    var openOnPlug by remember { mutableStateOf(prefs?.openWhenPluggedIn ?: true) }
     LaunchedEffect(penOnly) {
         screenOn = !penOnly
         if (!screenOn) touchOn = false
@@ -1016,6 +1017,11 @@ fun SlateMain(
                 onTouchChange = { on ->
                     touchOn = on
                     prefs?.touchEnabled = on
+                },
+                openOnPlug = openOnPlug,
+                onOpenOnPlugChange = { on ->
+                    openOnPlug = on
+                    prefs?.openWhenPluggedIn = on
                 },
                 showStats = showStats,
                 onShowStatsChange = {
@@ -1366,6 +1372,8 @@ private fun SettingsPanel(
     onPenChange: (Boolean) -> Unit,
     touchOn: Boolean,
     onTouchChange: (Boolean) -> Unit,
+    openOnPlug: Boolean,
+    onOpenOnPlugChange: (Boolean) -> Unit,
     showStats: Boolean,
     onShowStatsChange: (Boolean) -> Unit,
     touchpadSpeed: Int,
@@ -1447,6 +1455,15 @@ private fun SettingsPanel(
                     enabled = screenOn,
                 )
             }
+
+            // Whether the PC opens this app when the tablet is plugged in. The PC reads it before the app runs.
+            SettingsSwitchCard(
+                shape = groupShape(0, 1),
+                headline = "Open app when plugged in",
+                supporting = "Open this app as soon as the PC sees the tablet.",
+                checked = openOnPlug,
+                onCheckedChange = onOpenOnPlugChange,
+            )
 
             // What the PC sends: resolution, rotation, sharpness and stream detail. The host applies them as they change.
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

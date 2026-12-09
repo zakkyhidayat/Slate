@@ -66,6 +66,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("touch_enabled", true)
         set(v) = sp.edit().putBoolean("touch_enabled", v).apply()
 
+    /** Open this app on the tablet when the PC sees it. The PC reads it through [SettingsProvider]. */
+    var openWhenPluggedIn: Boolean
+        get() = sp.getBoolean("open_when_plugged_in", true)
+        set(v) = sp.edit().putBoolean("open_when_plugged_in", v).apply()
+
     /** Touchpad pointer speed in percent; 100 is the original speed. */
     var touchpadSpeed: Int
         get() = sp.getInt("touchpad_speed", 100).coerceIn(25, 300)

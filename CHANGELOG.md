@@ -3,6 +3,14 @@
 Full notes for each version are on the
 [releases page](https://github.com/zakkyhidayat/slate/releases).
 
+## Unreleased
+
+- "Open app when plugged in" moved from the PC settings window into the Android app.
+  The PC reads the tablet's setting through a read-only settings provider
+  (`content://com.slate.settings/open_when_plugged_in`) before it opens the app.
+  The PC checkbox is gone. `auto_launch_app` in `config.toml` is now only the fallback
+  for a tablet that does not answer, such as one with an older app.
+
 ## 0.5.0 — 2026-12-07 — Wi-Fi and update check removed
 
 Slate now drives tablets over the USB cable only, and makes no outbound

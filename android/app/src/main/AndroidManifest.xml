@@ -50,5 +50,9 @@
             android:name=".StreamingService"
             android:foregroundServiceType="connectedDevice"
             android:exported="false" />
+            <provider
+            android:name=".SettingsProvider"
+            android:authorities="com.slate.settings"
+            android:exported="true" />
     </application>
 </manifest>

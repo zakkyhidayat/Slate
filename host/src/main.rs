@@ -972,7 +972,7 @@ async fn adb_monitor(
                 let _ = serial_tx.send(Some(serial.clone()));
                 apply_tablet_profile(serial, &settings_tx).await;
                 if !is_fake_serial(serial) {
-                    on_tablet_connected(serial, video_port, input_port, auto_launch_now(), token.as_deref()).await;
+                    on_tablet_connected(serial, video_port, input_port, open_on_plug(serial).await, token.as_deref()).await;
                 }
                 let _ = tablet_tx.send(true);
                 current = found.clone();
@@ -983,7 +983,7 @@ async fn adb_monitor(
                 info!("Different tablet connected ({} → {})", old, serial);
                 let _ = serial_tx.send(Some(serial.clone()));
                 apply_tablet_profile(serial, &settings_tx).await;
-                on_tablet_connected(serial, video_port, input_port, auto_launch_now(), token.as_deref()).await;
+                on_tablet_connected(serial, video_port, input_port, open_on_plug(serial).await, token.as_deref()).await;
                 let _ = tablet_tx.send(true);
                 current = found.clone();
                 relaunches = 0;
@@ -1056,7 +1056,7 @@ async fn adb_monitor(
                     .map(|f| f.split(',').any(|x| x.trim() == serial))
                     .unwrap_or(false);
                 if !is_fake {
-                    on_tablet_connected(&serial, sess.video_port, sess.input_port, auto_launch_now(), token.as_deref()).await;
+                    on_tablet_connected(&serial, sess.video_port, sess.input_port, open_on_plug(&serial).await, token.as_deref()).await;
                 }
                 let _ = sess.tablet_tx.send(true);
                 extras.insert(serial, sess);
@@ -1095,7 +1095,7 @@ async fn adb_monitor(
                 if !is_fake_serial(serial) {
                     restore_forwarding(serial, video_port, input_port).await;
                 }
-                if !auto_launch_now() || is_fake_serial(serial) {
+                if is_fake_serial(serial) || !open_on_plug(serial).await {
                     continue;
                 }
                 match app_running(serial).await {
@@ -1209,8 +1209,34 @@ async fn app_running(serial: &str) -> Option<bool> {
 
 /// Read from the file at each plug-in, not once at start, so the settings
 /// window can switch it off or on without a restart.
-fn auto_launch_now() -> bool {
+/// Whether to open the app on the tablet when it is plugged in. The tablet's own
+/// "Open app when plugged in" switch decides, read through its settings provider
+/// before the app is running. A tablet that does not answer (an older app, or none
+/// installed) falls back to the desktop's `auto_launch_app`.
+async fn open_on_plug(serial: &str) -> bool {
+    if let Some(v) = tablet_open_on_plug(serial).await {
+        return v;
+    }
     config::FileConfig::load().auto_launch_app
+}
+
+async fn tablet_open_on_plug(serial: &str) -> Option<bool> {
+    let out = tokio::process::Command::new("adb")
+        .args(["-s", serial, "shell", "content", "query", "--uri", "content://com.slate.settings/open_when_plugged_in"])
+        .output()
+        .await
+        .ok()?;
+    parse_open_on_plug(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// `content query` prints `Row: 0 value=1` when the provider answers and
+/// `No result found.` when it does not exist. Only the explicit answers count.
+fn parse_open_on_plug(text: &str) -> Option<bool> {
+    match text.split("value=").nth(1)?.split_whitespace().next()? {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ => None,
+    }
 }
 
 async fn on_tablet_connected(
@@ -1542,5 +1568,20 @@ mod tests {
         let second = "UsbFfs tcp:8890 tcp:8892\nUsbFfs tcp:8891 tcp:8893\n";
         assert!(reverse_present(second, 8892, 8893));
         assert!(!reverse_present(second, 8890, 8891));
+    }
+}
+
+#[cfg(test)]
+mod open_on_plug_tests {
+    use super::parse_open_on_plug;
+
+    #[test]
+    fn reads_only_explicit_answers_from_the_tablet() {
+        assert_eq!(parse_open_on_plug("Row: 0 value=1\n"), Some(true));
+        assert_eq!(parse_open_on_plug("Row: 0 value=0\n"), Some(false));
+        // Provider missing (older app) or adb failing: no answer, so the caller falls back.
+        assert_eq!(parse_open_on_plug("No result found.\n"), None);
+        assert_eq!(parse_open_on_plug("Error while accessing provider:com.slate.settings\n"), None);
+        assert_eq!(parse_open_on_plug(""), None);
     }
 }
